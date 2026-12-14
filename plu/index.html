@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buscador PLU OXXO</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140606);--ink:light-dark(#1a0d0d,#fbeeee);--mut:light-dark(#6b5757,#b8a3a3);--red:#e1251b;--yel:#ffc20e;--card:light-dark(#fff6f5,#221010);--line:light-dark(#f0dcda,#3a1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:14px 16px 12px;box-shadow:0 6px 0 var(--yel)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto 10px}
+h1{margin:0;font-size:24px;font-weight:900;line-height:1.05}
+.cnt{font-size:13px;opacity:.9}
+.sbox{position:relative;max-width:760px;margin:0 auto}
+#q{width:100%;font:700 20px Archivo,sans-serif;padding:14px 52px 14px 16px;border:0;border-radius:14px;background:#fff;color:#1a0d0d}
+#q::placeholder{color:#9a8585;font-weight:500}
+#clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:10px;background:#f3e3e2;color:#1a0d0d;font-size:22px;display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:10px auto 0;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:700;font-size:14px}
+.chip[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#1a0d0d}
+</style>
+<header>
+  <div class="top"><h1>Buscador PLU</h1><span class="cnt" id="cnt"></span></div>
+  <div class="sbox">
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ej: cap 360, perro, 37810…" aria-label="Buscar producto o código">
+    <button id="clr" aria-label="Borrar búsqueda">×</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:18px 16px 90px}
+.sec{margin:18px 0 6px;font-size:13px;font-weight:700;color:var(--mut)}
+.row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.hit{flex:1;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 4px;border:0;background:none;text-align:start}
+.hit:active{background:var(--card)}
+.nm{flex:1;font-weight:700;font-size:17px;line-height:1.2}
+.nm small{display:block;font-weight:500;font-size:13px;color:var(--mut);margin-top:2px}
+.cd{font:700 22px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.02em;background:var(--yel);color:#1a0d0d;padding:4px 10px;border-radius:8px;white-space:nowrap}
+.cd.long{font-size:15px}
+.st{flex:none;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mut)}
+.st[aria-pressed=true]{color:var(--red)}
+mark{background:light-dark(#ffe58a,#6b5300);color:inherit;border-radius:3px}
+.none{padding:40px 0;text-align:center;color:var(--mut)}
+.tip{font-size:13px;color:var(--mut);margin:0 0 4px}
+</style>
+<main>
+  <p class="tip">Toca un producto para copiar el código. ★ lo deja arriba en “Favoritos”. Hojas de PLU Región Bogotá, actualizadas a octubre de 2026.</p>
+  <div id="list"></div>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:#1a0d0d;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{color:var(--yel);font-family:'JetBrains Mono',monospace}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const CATS={A:'Adiciones',P:'Panadería',R:'Comida rápida',L:'Almuerzos',S:'Sándwiches',D:'Repostería',E:'Empanadas y pizzas',C:'Café',B:'Otras bebidas',H:'Shots y adiciones'};
+// [código, nombre, cat, detalle, palabras extra]
+const D=[
+['51843','Adición queso tajado','A','','extra'],
+['51844','Adición carne hamburguesa','A','','extra'],
+['51499','Adición de tocineta','A','','extra bacon'],
+['51419','Almojábana La Locura','P','',''],
+['51420','Pan de bono La Locura','P','','pandebono'],
+['4907','Baguette jamón y queso','P','',''],
+['31288','Baguette queso','P','',''],
+['52170','Baguette arándanos','P','',''],
+['52171','Baguette chips de chocolate','P','',''],
+['41623','Croissant cacao avellana','P','','croissan cruasan'],
+['51381','Croissant almendras','P','','croissan cruasan'],
+['51989','Croissant queso','P','','croissan cruasan'],
+['51946','Croissant jamón y queso','P','','croissan cruasan'],
+['51740','Croissant tradicional','P','','croissan cruasan'],
+['51998','Croissant de cereales y semillas','P','','croissan cruasan'],
+['51999','Croissant de frutos rojos','P','','croissan cruasan'],
+['51198','Napolitana bombom','P','','bombon'],
+['51201','Salchidedo','P','','salchicha'],
+['51118','Palito de queso','P','',''],
+['51398','Palito queso integral','P','',''],
+['51741','Palito queso bocadillo','P','',''],
+['51742','Palito de chocolate','P','',''],
+['31271','Pastel gloria','P','',''],
+['52137','Pastel arequipe','P','',''],
+['39994','Pastel mediterráneo','P','',''],
+['51206','Pastel mexicano','P','',''],
+['51183','Pastel de carne','P','',''],
+['52112','Pastel carne y chicharrón','P','',''],
+['51380','Pastel de pollo','P','',''],
+['52113','Pastel pollo y tocineta','P','',''],
+['51992','Pastel hawaiano','P','',''],
+['52012','Pastel pulled pork','P','','cerdo'],
+['51971','Pastel italianísimo','P','',''],
+['51997','Tartaleta de espinaca y queso','P','',''],
+['51493','Perroxxo apertura','R','','perro caliente'],
+['51449','Perroxxo tradicional','R','','perro caliente'],
+['51441','Perroxxo cheddar','R','','perro caliente'],
+['52118','Perroxxo Poderoxxo','R','','perro caliente'],
+['52121','Perroxxo Poderoxxo cheddar','R','','perro caliente'],
+['51115','Hamburguesa artesanal','R','',''],
+['51282','Lasaña mixta','L','','lasagna'],
+['51283','Lasaña carne','L','','lasagna'],
+['51466','Lechona','L','',''],
+['51754','Alitas OXXO','L','','alas pollo'],
+['51996','Tequeños','L','',''],
+['39996','Desayuno sencillo','S','',''],
+['52115','Sándwich de pollo','S','','sanduche sandwich'],
+['51395','Sándwich jamón y queso (low cost)','S','','sanduche sandwich'],
+['51460','Dona berlina arequipe','D','','donut'],
+['51463','Dona chantilly','D','','donut'],
+['52153','Dona chocolate','D','','donut'],
+['52154','Dona chocolate grajeas','D','','donut'],
+['51831','Galleta vainilla','D','',''],
+['51832','Galleta chocolate','D','',''],
+['52024','Galleta red velvet','D','','redvelvet'],
+['52023','Galleta caramelo salado','D','',''],
+['51985','Empanada mixta','E','',''],
+['52169','Empanada lechona','E','',''],
+['51984','Empanada de pollo','E','Trigo',''],
+['51919','Empanada de pollo','E','Maíz',''],
+['51993','Empanada de carne','E','Trigo',''],
+['7708345837925','Empanada de carne','E','Maíz',''],
+['52116','Panzerotti de pollo','E','',''],
+['52117','Panzerotti de salami','E','',''],
+['52142','Pizza hawaiana','E','',''],
+['52143','Pizza pepperoni','E','','peperoni'],
+['52144','Pizza de carnes','E','',''],
+['52145','Pizza pulled pork','E','','cerdo'],
+['52146','Pizza criolla pollo','E','',''],
+['51155','Café autoridades','C','4 oz · 120 ml','policia tinto'],
+['37788','Café autoridades','C','7 oz · 210 ml','policia tinto'],
+['51125','Tinto domicilios','C','120 ml','domiciliario'],
+['51126','Tinto domicilios','C','210 ml','domiciliario'],
+['39080','Espresso sencillo','C','4 oz','expreso'],
+['51088','Espresso doble','C','4 oz','expreso'],
+['49900','Tinto','C','120 ml','cafe'],
+['36306','Tinto','C','210 ml','cafe'],
+['39075','Americano','C','7 oz · 210 ml',''],
+['37793','Americano','C','9 oz · 270 ml',''],
+['37794','Americano','C','12 oz · 360 ml',''],
+['41983','Americano','C','16 oz · 480 ml',''],
+['37810','Latte','C','9 oz · 270 ml','late'],
+['37812','Latte','C','12 oz · 360 ml','late'],
+['39980','Latte','C','16 oz · 480 ml','late'],
+['37798','Café con leche','C','9 oz · 270 ml',''],
+['37800','Café con leche','C','12 oz · 360 ml',''],
+['39978','Café con leche','C','16 oz · 480 ml',''],
+['39074','Café de la montaña','C','7 oz · 210 ml','montana'],
+['36333','Café de la montaña','C','9 oz · 270 ml','montana'],
+['36334','Café de la montaña','C','12 oz · 360 ml','montana'],
+['37804','Capuccino','C','9 oz · 270 ml','cappuccino capu cap'],
+['37806','Capuccino','C','12 oz · 360 ml','cappuccino capu cap'],
+['39976','Capuccino','C','16 oz · 480 ml','cappuccino capu cap'],
+['50869','Capuccino amaretto','C','9 oz · 270 ml','cap capu amaret'],
+['41600','Capuccino amaretto','C','12 oz · 360 ml','cap capu amaret'],
+['51075','Capuccino amaretto','C','16 oz · 480 ml','cap capu amaret'],
+['39060','Capuccino caramelo','C','9 oz · 270 ml','cap capu carame'],
+['39062','Capuccino caramelo','C','12 oz · 360 ml','cap capu carame'],
+['39986','Capuccino caramelo','C','16 oz · 480 ml','cap capu carame'],
+['47564','Capuccino macadamia','C','9 oz · 270 ml','cap capu macada'],
+['47568','Capuccino macadamia','C','12 oz · 360 ml','cap capu macada'],
+['47572','Capuccino macadamia','C','16 oz · 480 ml','cap capu macada'],
+['36338','Capuccino vainilla','C','9 oz · 270 ml','cap capu vainil'],
+['36340','Capuccino vainilla','C','12 oz · 360 ml','cap capu vainil'],
+['39984','Capuccino vainilla','C','16 oz · 480 ml','cap capu vainil'],
+['39066','Mocaccino','C','9 oz · 270 ml','moca mocha moccacino'],
+['39068','Mocaccino','C','12 oz · 360 ml','moca mocha moccacino'],
+['39982','Mocaccino','C','16 oz · 480 ml','moca mocha moccacino'],
+['51848','Granizado de café','C','16 oz','frio'],
+['51870','Alpin caliente','B','9 oz · 270 ml','alpina'],
+['52004','Avena caliente Alpina','B','9 oz · 270 ml',''],
+['49901','Aguapanela','B','210 ml','agua panela'],
+['36301','Aguapanela','B','270 ml','agua panela'],
+['51626','Aguapanela de limón','B','270 ml','agua panela'],
+['51627','Aguapanela de maracuyá','B','270 ml','agua panela'],
+['51422','Aromática frutas deshidratadas limonaria','B','270 ml','aromatica'],
+['42006','Aromática anís frutas tropicales','B','270 ml','aromatica anis'],
+['42005','Aromática canela frutos rojos','B','270 ml','aromatica'],
+['51849','Aromática frutos rojos','B','270 ml','aromatica'],
+['51850','Aromática miel limón','B','270 ml','aromatica'],
+['49902','Leche deslactosada','B','7 oz · 210 ml','deslac'],
+['39079','Leche deslactosada','B','9 oz · 270 ml','deslac'],
+['36332','Té chai','B','9 oz · 270 ml','te chai verba yerba'],
+['41632','Té chai frío','B','12 oz · 360 ml','te'],
+['51863','Té chai caramelo','B','9 oz · 270 ml','te carm'],
+['52006','Té matcha','B','9 oz · 270 ml','te'],
+['36330','Chocolate','B','9 oz · 270 ml',''],
+['51045','Chocolate','B','12 oz · 360 ml',''],
+['51610','Granizado de Milo','B','16 oz','frio'],
+['51407','Shot amaretto','H','12,5 ml','ameratto'],
+['51403','Shot caramelo','H','12,5 ml',''],
+['51401','Shot macadamia','H','12,5 ml',''],
+['51402','Shot vainilla','H','12,5 ml',''],
+['52127','Shot coco','H','Anotado a mano en la hoja',''],
+['52128','Baileys','H','Anotado a mano en la hoja','shot'],
+['51969','Adición arequipe artesanal','H','20 g','extra'],
+['51846','Adición salsa frutos rojos','H','10 g','extra'],
+['51847','Adición salsa chocolate','H','10 g','extra']
+];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const items=D.map(([c,n,k,d,x])=>({c,n,k,d,hay:norm([n,d,x,CATS[k]].join(' ')),ns:d.replace(/\D/g,' ')}));
+const $=id=>document.getElementById(id);
+let cat='', favs=[];
+try{favs=JSON.parse(localStorage.getItem('plu-favs')||'[]')}catch(e){}
+const saveF=()=>{try{localStorage.setItem('plu-favs',JSON.stringify(favs))}catch(e){}};
+
+$('chips').innerHTML=[['','Todo'],...Object.entries(CATS)].map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${v}</button>`).join('');
+
+function match(it,toks){
+  return toks.every(t=>/^\d+$/.test(t)?(it.c.includes(t)||(' '+it.ns+' ').includes(' '+t+' ')):it.hay.split(/\s+/).some(w=>w.startsWith(t))||it.hay.includes(t));
+}
+function hl(name,toks){
+  let out=esc(name);
+  const nn=norm(name);
+  const marks=[];
+  toks.filter(t=>!/^\d+$/.test(t)).forEach(t=>{let i=nn.indexOf(t);if(i>-1)marks.push([i,i+t.length])});
+  if(!marks.length)return out;
+  marks.sort((a,b)=>b[0]-a[0]);
+  let s=name;
+  marks.forEach(([a,b])=>{s=s.slice(0,a)+'\u0001'+s.slice(a,b)+'\u0002'+s.slice(b)});
+  return esc(s).replace(/\u0001/g,'<mark>').replace(/\u0002/g,'</mark>');
+}
+function row(it,toks){
+  const f=favs.includes(it.c);
+  return `<div class="row"><button class="hit" data-c="${it.c}"><span class="nm">${hl(it.n,toks)}<small>${esc(it.d||CATS[it.k])}</small></span><span class="cd${it.c.length>6?' long':''}">${it.c}</span></button><button class="st" data-f="${it.c}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
+}
+function render(){
+  const raw=$('q').value;
+  $('clr').style.display=raw?'block':'none';
+  const toks=norm(raw).split(/\s+/).filter(Boolean);
+  let res=items.filter(it=>(!cat||it.k===cat)&&match(it,toks));
+  if(toks.length){
+    const t0=toks[0];
+    res.sort((a,b)=>(b.c===t0)-(a.c===t0)||(norm(b.n).startsWith(t0))-(norm(a.n).startsWith(t0)));
+  }
+  $('cnt').textContent=res.length+' de '+items.length;
+  if(!res.length){$('list').innerHTML='<p class="none">Nada con eso. Prueba con menos letras o solo el número.</p>';return}
+  let h='';
+  const fv=res.filter(it=>favs.includes(it.c));
+  if(fv.length&&!toks.length)h+='<div class="sec">Favoritos</div>'+fv.map(it=>row(it,toks)).join('');
+  if(toks.length){h+=res.map(it=>row(it,toks)).join('')}
+  else{
+    let last='';
+    res.forEach(it=>{if(it.k!==last){h+=`<div class="sec">${CATS[it.k]}</div>`;last=it.k}h+=row(it,toks)});
+  }
+  $('list').innerHTML=h;
+}
+let tt;
+function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1600)}
+
+$('q').addEventListener('input',render);
+$('clr').addEventListener('click',()=>{$('q').value='';render();$('q').focus()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.k;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===cat));render()});
+$('list').addEventListener('click',async e=>{
+  const s=e.target.closest('.st');
+  if(s){const c=s.dataset.f;favs=favs.includes(c)?favs.filter(x=>x!==c):[...favs,c];saveF();render();return}
+  const h=e.target.closest('.hit');
+  if(!h)return;
+  const c=h.dataset.c;
+  try{await navigator.clipboard.writeText(c);toast('Copiado <b>'+c+'</b>')}catch(err){toast('Código <b>'+c+'</b>')}
+});
+render();
+}
+</script>
+</body>
+</html>
