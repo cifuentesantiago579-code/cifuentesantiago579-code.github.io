@@ -35,7 +35,10 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,194,14,.45)}}
 .vbar{display:flex;align-items:center;gap:8px;max-width:760px;margin:8px auto 0;font-size:15px;font-weight:700;min-height:22px}
 .vbar[hidden]{display:none}
-.vbar span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vtx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beta{flex:none;font-size:11px;font-weight:900;background:#fff;color:var(--red);border-radius:5px;padding:1px 5px}
+.tts{flex:none;min-height:34px;padding:0 10px;border-radius:99px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-size:12px;font-weight:700}
+.tts[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
 .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--yel);animation:blink 1s ease-in-out infinite}
 .chips{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:10px auto 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -50,7 +53,7 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
     <button class="sb" id="kb" aria-label="Cambiar a teclado numérico">123</button>
     <button class="sb mic" id="mic" aria-pressed="false" aria-label="Activar voz"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>
   </div>
-  <div class="vbar" id="vbar" hidden><span class="dot"></span><span id="vtx">Escuchando… di el pedido</span></div>
+  <div class="vbar" id="vbar" hidden><span class="dot"></span><span class="beta">Beta</span><span id="vtx">Escuchando… di el pedido</span><button id="tts" class="tts" aria-pressed="true">Dictar: sí</button></div>
   <div class="chips" id="chips"></div>
 </header>
 
@@ -82,6 +85,8 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 #vp[hidden]{display:none}
 .vh{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0 6px}
 .vh span{font-size:14px;color:var(--mut);font-weight:700}
+.vh span{flex:1}
+.vh #vrep{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .vh button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
 #vp .row{border-bottom-color:var(--line)}
 #vp .row:last-child{border-bottom:0}
@@ -94,7 +99,7 @@ kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border
 .desk{display:none}@media (pointer:fine){.desk{display:inline}}
 </style>
 <main>
-  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono di el pedido: «palito de queso con un capuchino de 12».<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
+  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono (beta) di el pedido: «palito de queso con un capuchino grande». Si pregunta el tamaño, responde «mediano» o «de 12».<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
   <section id="vp" hidden></section>
   <div id="list"></div>
   <p class="tip">Fuente: hojas PLU Región Bogotá, actualizadas a octubre de 2026. Coco y Baileys estaban anotados a mano.</p>
@@ -223,13 +228,19 @@ const G=[
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const split=s=>norm(s).replace(/(\d)([a-z])/g,'$1 $2').split(/[^a-z0-9]+/).filter(Boolean);
 const STOP=new Set(['de','y','con','la','el','del']);
-const lws=l=>{const w=split(l);if(w.includes('oz'))w.push('onza','onzas');if(w.includes('ml'))w.push('mililitros');return w};
+const ML2OZ={'120':'4','210':'7','270':'9','360':'12','480':'16'};
+const lws=l=>{const w=split(l);if(w.includes('oz'))w.push('onza','onzas');if(w.includes('ml'))w.push('mililitros');w.slice().forEach(x=>{if(ML2OZ[x])w.push(ML2OZ[x])});return w};
+const SZ={pequeno:[['4'],'min'],pequena:[['4'],'min'],pequenito:[['4'],'min'],pequenita:[['4'],'min'],chiquito:[['4'],'min'],chiquita:[['4'],'min'],chico:[['4'],'min'],chica:[['4'],'min'],peque:[['4'],'min'],
+ mediano:[['7','9'],'mid'],mediana:[['7','9'],'mid'],medianos:[['7','9'],'mid'],medianas:[['7','9'],'mid'],pequenos:[['4'],'min'],pequenas:[['4'],'min'],chiquitos:[['4'],'min'],chiquitas:[['4'],'min'],medianito:[['7','9'],'mid'],regular:[['7','9'],'mid'],
+ grande:[['12','16'],'max'],grandes:[['12','16'],'max'],grandote:[['16'],'max'],jumbo:[['16'],'max'],gigante:[['16'],'max'],extragrande:[['16'],'max']};
+const ph=w=>w.replace(/ch/g,'X').replace(/qu/g,'k').replace(/c([ei])/g,'s$1').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'b').replace(/ll/g,'y').replace(/h/g,'').replace(/x/g,'ks').replace(/X/g,'ch').replace(/(.)\1+/g,'$1');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const groups=G.map(([n,k,kw,vs],i)=>{
   const nw=split(n);
-  return {i,n,k,w0:nw[0],nwc:nw.filter(w=>!STOP.has(w)),vs:vs.map(([l,c])=>({l,c,lw:lws(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
+  return {i,n,k,w0:nw[0],sized:vs.some(([l])=>/oz|ml/i.test(l)),nwc:nw.filter(w=>!STOP.has(w)),vs:vs.map(([l,c])=>({l,c,lw:lws(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
     ini1:nw.map(w=>w[0]).join(''),ini2:nw.filter(w=>!STOP.has(w)).map(w=>w[0]).join('')};
 });
+groups.forEach(g=>g.pw=g.words.map(ph));
 const byCode={};groups.forEach(g=>g.vs.forEach(v=>byCode[v.c]={g,v}));
 
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
@@ -256,6 +267,24 @@ function ts(g,t){
   return b;
 }
 
+function applySize(g,vis,t){
+  const z=SZ[t];if(!z)return null;
+  const on=vis.map((x,i)=>x?i:-1).filter(i=>i>=0);
+  if(on.length<2)return vis;
+  const m=vis.map((x,i)=>x&&z[0].some(o=>g.vs[i].lw.includes(o)));
+  if(m.some(Boolean))return m;
+  if(!g.sized)return vis;
+  const pick=z[1]==='min'?on[0]:z[1]==='max'?on[on.length-1]:on[Math.floor((on.length-1)/2)];
+  return vis.map((_,i)=>i===pick);
+}
+function vScore(g,t){
+  const b0=textScore(g,t);if(b0>=4)return b0;
+  let b=b0;
+  const tryP=p=>{for(const w of g.pw){if(w===p)return 5;if(p.length>=4&&w.startsWith(p))b=Math.max(b,4);else if(p.length>=4&&b<3){const k=p.length>=8?2:1;if(lev(p,w.slice(0,p.length))<=k||lev(p,w)<=k)b=3}}return b};
+  const p=ph(t);let r=tryP(p);
+  if(r<4&&p.length>4&&p.endsWith('s'))r=Math.max(r,tryP(p.slice(0,-1)));
+  return r;
+}
 let favs=[],uso={},rec=[];
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -277,8 +306,9 @@ function search(toks,cat,vo){
         if(t.length>=3){const cm=g.vs.map(v=>v.c.includes(t));if(narrow(cm)){score+=g.vs.some(v=>v.c.startsWith(t))?20:8;continue}}
         ok=false;break;
       }
+      if(SZ[t]){vis=applySize(g,vis,t);score+=4;continue}
       if(vo&&STOP.has(t))continue;
-      let s=textScore(g,t);
+      let s=vo?vScore(g,t):textScore(g,t);
       if(vo&&t.length<=3&&!g.words.includes(t))s=0;
       if(s){score+=s;hits++;continue}
       if(vo){if(t.length>=3&&narrow(g.vs.map(x=>x.lw.some(w=>w.startsWith(t))))){score+=5;continue}}
@@ -368,13 +398,14 @@ $('list').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');
   if(b)copy(b.dataset.c,b);
 });
-// ===== Voz =====
-let vDone=new Set(),vItems=[],vText='';
+// ===== Voz (beta) =====
+let vDone=new Set(),vItems=[],vText='',vSig='',lastSay='';
 const NUM={un:'1',una:'1',uno:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9',diez:'10',doce:'12',dieciseis:'16'};
-const FILL=new Set('con y e mas tambien ademas el la los las lo le de del me nos da dame deme regala regalame regaleme quiero quisiera porfa favor por para llevar aqui otro otra otros otras ok listo eh este pues vecino veci senor senora joven amigo hola gracias ahi pa como esta estas bien buenos buenas dias tardes noches cuanto vale es eso todo nada si no ya que'.split(' '));
+const FILL=new Set('con y e mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esto pues vecino veci senor senora joven amigo amiga mi hola gracias ahi pa como esta estas bien buenos buenas dias tardes noches cuanto vale es eso todo nada si no ya que oiga seria pagar tarjeta efectivo bolsa extra'.split(' '));
+const DIG=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
 function matchSpan(S){
   if(STOP.has(S[0])||STOP.has(S[S.length-1]))return null;
-  const txt=S.filter(t=>!/^\d+$/.test(t)&&!STOP.has(t));
+  const txt=S.filter(t=>!/^\d+$/.test(t)&&!STOP.has(t)&&!SZ[t]);
   if(!txt.length&&!(S.length===1&&S[0].length>=4))return null;
   const rs=search(S,'',true);
   if(!rs.length)return null;
@@ -384,14 +415,15 @@ function matchSpan(S){
   for(const t of [S[0],S[S.length-1]])if(FILL.has(t)&&!top.g.words.includes(t))return null;
   return {top,alts:rs.filter(r=>r!==top&&r.raw===top.raw).slice(0,3),raw:top.raw};
 }
+const toks=text=>split(text).map(t=>NUM[t]||t);
 function parseVoice(text){
-  const T=split(text).map(t=>NUM[t]||t),n=T.length,best=Array(n+1).fill(null),memo={};
+  const T=toks(text),n=T.length,best=Array(n+1).fill(null),memo={};
   best[0]={s:0,it:[]};
   for(let i=0;i<n;i++){
     const b=best[i];if(!b)continue;
     const up=(j,s,it)=>{if(!best[j]||s>best[j].s)best[j]={s,it}};
-    up(i+1,b.s-(FILL.has(T[i])||/^\d+$/.test(T[i])?0.2:1),b.it);
-    for(let L=1;L<=Math.min(6,n-i);L++){
+    up(i+1,b.s-(FILL.has(T[i])||/^\d+$/.test(T[i])||SZ[T[i]]?0.2:1),b.it);
+    for(let L=1;L<=Math.min(7,n-i);L++){
       const S=T.slice(i,i+L),k=S.join(' ');
       const m=k in memo?memo[k]:(memo[k]=matchSpan(S));
       if(!m)continue;
@@ -399,45 +431,120 @@ function parseVoice(text){
       up(i+L,b.s+m.raw-2,[...b.it,{...m,qty}]);
     }
   }
-  return best[n];
+  return best[n]&&best[n].it.length?best[n]:null;
 }
+function bestParse(alts){let bp=null,bt='';for(const t of alts){const p=parseVoice(t);if(p&&(!bp||p.s>bp.s)){bp=p;bt=t}}return bp?{p:bp,t:bt.trim()}:null}
+const visN=r=>r.vis.filter(Boolean).length;
+const pending=()=>vItems.filter(it=>it.alts.length||visN(it.top)>1);
+// Respuesta corta a una pregunta: "grande", "de 12", "el de maíz", "cheddar"
+function refine(text){
+  const T=toks(text).filter(t=>SZ[t]||!FILL.has(t));
+  if(!T.length||T.length>4)return false;
+  const changed=[];
+  for(const it of pending()){
+    let best=null;
+    for(const c of [it.top,...it.alts]){
+      let vis=c.vis.slice(),sc=0,ok=true;
+      for(const t of T){
+        if(SZ[t]){const nv=applySize(c.g,vis,t);if(nv.join()!==vis.join()){vis=nv;sc+=4}continue}
+        if(/^\d+$/.test(t)){const m=vis.map((x,i)=>x&&c.g.vs[i].lw.includes(t));if(m.some(Boolean)){vis=m;sc+=5;continue}ok=false;break}
+        const m=vis.map((x,i)=>x&&c.g.vs[i].lw.some(w=>w.startsWith(t)||ph(w)===ph(t)));
+        if(t.length>=3&&m.some(Boolean)&&!m.every((x,i)=>x===vis[i])){vis=m;sc+=5;continue}
+        const s2=vScore(c.g,t);if(s2>=3){sc+=s2;continue}
+        ok=false;break;
+      }
+      if(ok&&sc>0&&(!best||sc>best.sc))best={g:c.g,vis,sc};
+    }
+    if(best){it.top={g:best.g,vis:best.vis,score:0,raw:0};it.alts=[];changed.push(it)}
+  }
+  return changed;
+}
+const sig=its=>its.map(it=>it.qty+':'+it.top.g.i+':'+it.top.vis.join('')+':'+it.alts.length).join('|');
 function renderVP(){
   const vp=$('vp');
   if(!vItems.length){vp.hidden=true;vp.innerHTML='';return}
   vp.hidden=false;
-  vp.innerHTML=`<div class="vh"><span>Escuché: «${esc(vText)}»</span><button id="vclr">Listo</button></div>`+
+  vp.innerHTML=`<div class="vh"><span>Escuché: «${esc(vText)}»</span><button id="vrep" aria-label="Repetir en voz alta">Repetir</button><button id="vclr">Listo</button></div>`+
     vItems.map(it=>row(it.top,-3,it.qty)+it.alts.map(a=>row(a,-3,0,true)).join('')).join('');
   vp.querySelectorAll('.pl').forEach(b=>{if(vDone.has(b.dataset.c))b.classList.add('done')});
 }
+// ---- dictado en voz alta
+let ttsOn=ld('plu-tts',true),speaking=false,muteUntil=0,voice=null;
+const TTS=window.speechSynthesis;
+function pickVoice(){
+  if(!TTS)return;
+  const pref=['es-CO','es-US','es-MX','es-419','es-ES'];
+  const vs=TTS.getVoices().filter(v=>/^es/i.test(v.lang));
+  const sc=v=>(pref.length-Math.max(0,pref.indexOf(v.lang.replace('_','-'))))+( /google/i.test(v.name)?3:0)+(pref.includes(v.lang.replace('_','-'))?2:0);
+  voice=vs.sort((a,b)=>sc(b)-sc(a))[0]||null;
+}
+if(TTS){pickVoice();TTS.addEventListener?.('voiceschanged',pickVoice)}
+function say(txt){
+  if(!ttsOn||!TTS||!txt)return;
+  try{
+    TTS.cancel();
+    const u=new SpeechSynthesisUtterance(txt);
+    u.lang=voice?voice.lang:'es-CO';if(voice)u.voice=voice;
+    u.rate=1.12;u.pitch=1;u.volume=.75;
+    u.onstart=()=>{speaking=true};
+    u.onend=u.onerror=()=>{speaking=false;muteUntil=Date.now()+700};
+    speaking=true;TTS.speak(u);
+  }catch(e){speaking=false}
+}
+const spName=n=>n.replace(/\(.*?\)/g,'').replace(/Capuccino/g,'Capuchino').replace(/Mocaccino/g,'Mocachino').replace(/Croissant/g,'Croasán').replace(/Baguette/g,'Baguet').replace(/Baileys/g,'Beilis').replace(/Perroxxo/gi,'Perro').replace(/Poderoxxo/gi,'Poderoso').replace(/OXXO/g,'oxo').trim();
+const spSize=l=>{const m=l.match(/(\d+)\s*oz/i)||l.match(/(\d+)\s*ml/i);return m?'de '+m[1]:'de '+l.toLowerCase()};
+const spCode=c=>c.split('').map(d=>DIG[+d]).join(' ');
+function speech(items){
+  return items.map(it=>{
+    const n=spName(it.top.g.n),q=it.qty>1?it.qty+' ':'';
+    if(it.alts.length)return n.split(' ')[0]+', ¿cuál? '+[it.top,...it.alts].map(a=>spName(a.g.n)).join(', o ')+'?';
+    const vs=it.top.g.vs.filter((v,i)=>it.top.vis[i]);
+    if(vs.length>2)return q+n+', ¿qué tamaño?';
+    return vs.map(v=>`${q}${n}${v.l?' '+spSize(v.l):''}: ${spCode(v.c)}.`).join(' ');
+  }).join(' ');
+}
 let actx=null;
 function beep(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
-function heard(alts){
-  let bp=null,bt='';
-  for(const t of alts){const p=parseVoice(t);if(p&&p.it.length&&(!bp||p.s>bp.s)){bp=p;bt=t}}
-  if(!bp){$('vtx').textContent='«'+alts[0]+'» · no reconocí productos';return false}
-  vText=bt.trim();vItems=bp.it;vDone=new Set();renderVP();
-  $('vtx').textContent='Escuchando… di el siguiente pedido';
-  beep();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
-  window.scrollTo({top:0,behavior:'smooth'});
+function show(items,text,final){
+  const sg=sig(items);
+  const isNew=sg!==vSig;
+  if(isNew){vText=text;vItems=items;vSig=sg;vDone=new Set();renderVP();try{navigator.vibrate&&navigator.vibrate(50)}catch(e){}window.scrollTo({top:0,behavior:'smooth'})}
+  if(final){lastSay=speech(vItems);if(ttsOn)say(lastSay);else beep()}
+}
+// texto final (o parcial) reconocido
+function heard(alts,final=true){
+  const T0=toks(alts[0]);
+  if(final&&T0.some(t=>/^(repite|repita|repetir|repiteme)$/.test(t))){say(lastSay);return true}
+  if(final&&pending().length&&T0.length<=4){
+    let ch=[];for(const a of alts){ch=refine(a);if(ch.length)break}
+    if(ch.length){vSig=sig(vItems);renderVP();lastSay=speech(ch);if(ttsOn)say(lastSay);else beep();$('vtx').textContent='«'+alts[0]+'»';return true}
+  }
+  const r=bestParse(alts);
+  if(!r){if(final)$('vtx').textContent='«'+alts[0]+'» · no reconocí productos';return false}
+  show(r.p.it,r.t,final);
+  $('vtx').textContent=final?'Escuchando… di el siguiente pedido':r.t+'…';
   return true;
 }
 window.pluVoz=heard;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let sr=null,listening=false;
+let sr=null,listening=false,itT=null;
 function micUI(){
   $('mic').setAttribute('aria-pressed',listening);
   $('mic').setAttribute('aria-label',listening?'Apagar voz':'Activar voz');
   $('vbar').hidden=!listening;
+  $('tts').setAttribute('aria-pressed',ttsOn);
+  $('tts').textContent=ttsOn?'Dictar: sí':'Dictar: no';
 }
 function startSR(){
   if(!SR||sr||!listening||document.visibilityState!=='visible')return;
   const r=new SR();sr=r;
-  r.lang='es-CO';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
+  r.lang='es-CO';r.continuous=true;r.interimResults=true;r.maxAlternatives=5;
   r.onresult=e=>{
+    if(speaking||Date.now()<muteUntil)return;
     for(let i=e.resultIndex;i<e.results.length;i++){
-      const res=e.results[i];
-      if(res.isFinal)heard(Array.from(res,a=>a.transcript));
-      else $('vtx').textContent=res[0].transcript+'…';
+      const res=e.results[i],alts=Array.from(res,a=>a.transcript);
+      if(res.isFinal){clearTimeout(itT);heard(alts,true)}
+      else{$('vtx').textContent=alts[0]+'…';clearTimeout(itT);itT=setTimeout(()=>heard([alts[0]],false),180)}
     }
   };
   r.onerror=e=>{
@@ -446,23 +553,26 @@ function startSR(){
       toast(e.error==='audio-capture'?'No encuentro el micrófono':'Permite el micrófono. Dentro de Claude no funciona: ábrelo desde GitHub.');
     }
   };
-  r.onend=()=>{if(sr===r)sr=null;if(listening)setTimeout(startSR,250)};
+  r.onend=()=>{if(sr===r)sr=null;if(listening)setTimeout(startSR,80)};
   try{r.start()}catch(e){sr=null}
 }
 function stopSR(){const r=sr;sr=null;if(r){try{r.abort()}catch(e){}}}
 $('mic').addEventListener('click',()=>{
   if(!SR)return toast('Este navegador no reconoce voz. Usa Google Chrome.');
   listening=!listening;sv('plu-mic',listening);micUI();
-  if(listening){beep();$('vtx').textContent='Escuchando… di el pedido';startSR()}else stopSR();
+  if(listening){if(ttsOn)say('Escuchando');else beep();$('vtx').textContent='Escuchando… di el pedido';startSR()}else{stopSR();TTS&&TTS.cancel()}
 });
+$('tts').addEventListener('click',()=>{ttsOn=!ttsOn;sv('plu-tts',ttsOn);micUI();if(ttsOn)say('Dictado activado');else TTS&&TTS.cancel()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')startSR();else stopSR()});
 $('vp').addEventListener('click',e=>{
-  if(e.target.closest('#vclr')){vItems=[];renderVP();return}
+  if(e.target.closest('#vclr')){vItems=[];vSig='';renderVP();TTS&&TTS.cancel();return}
+  if(e.target.closest('#vrep')){say(lastSay||speech(vItems));return}
   const s=e.target.closest('.st');
   if(s){const g=groups[+s.dataset.g];favs=isFav(g)?favs.filter(c=>!g.vs.some(v=>v.c===c)):[...favs,g.vs[0].c];sv('plu-favs',favs);render();renderVP();return}
   const b=e.target.closest('[data-c]');
   if(b)copy(b.dataset.c,b);
 });
+micUI();
 if(SR&&ld('plu-mic',false)){listening=true;micUI();startSR()}
 
 // Mantener la pantalla encendida (Screen Wake Lock)
