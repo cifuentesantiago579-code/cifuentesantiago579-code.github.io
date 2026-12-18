@@ -30,6 +30,13 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 #q::placeholder{color:#9a8585;font-weight:500}
 .sb{flex:none;width:48px;height:44px;border:0;border-radius:10px;background:#f6e6e5;color:#1a0d0d;font-weight:900;font-size:14px}
 #clr{font-size:22px;display:none}
+.mic{background:var(--red);color:#fff;width:52px}
+.mic[aria-pressed=true]{background:var(--yel);color:#1a0d0d;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,194,14,.45)}}
+.vbar{display:flex;align-items:center;gap:8px;max-width:760px;margin:8px auto 0;font-size:15px;font-weight:700;min-height:22px}
+.vbar[hidden]{display:none}
+.vbar span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--yel);animation:blink 1s ease-in-out infinite}
 .chips{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:10px auto 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:700;font-size:14px}
@@ -41,7 +48,9 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
     <input id="q" type="search" inputmode="search" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="cap 12, perro, emp maiz, 37810…" aria-label="Buscar producto, tamaño o código">
     <button class="sb" id="clr" aria-label="Borrar">×</button>
     <button class="sb" id="kb" aria-label="Cambiar a teclado numérico">123</button>
+    <button class="sb mic" id="mic" aria-pressed="false" aria-label="Activar voz"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>
   </div>
+  <div class="vbar" id="vbar" hidden><span class="dot"></span><span id="vtx">Escuchando… di el pedido</span></div>
   <div class="chips" id="chips"></div>
 </header>
 
@@ -68,12 +77,25 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 .pl.ok{background:#1db954;color:#fff}
 .st{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mut)}
 .st[aria-pressed=true]{color:var(--red)}
+.qty{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:0 6px;font-size:15px}
+#vp{border:3px solid var(--yel);border-radius:16px;padding:6px 8px 4px;margin:6px 0 12px;background:var(--card)}
+#vp[hidden]{display:none}
+.vh{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0 6px}
+.vh span{font-size:14px;color:var(--mut);font-weight:700}
+.vh button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
+#vp .row{border-bottom-color:var(--line)}
+#vp .row:last-child{border-bottom:0}
+#vp .pl{animation:blink 1s ease-in-out infinite}
+#vp .pl.done{animation:none;background:#1db954;color:#fff}
+@keyframes blink{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){#vp .pl:not(.done){outline:3px solid var(--red)}}
 .none{padding:36px 0;text-align:center;color:var(--mut)}
 kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 .desk{display:none}@media (pointer:fine){.desk{display:inline}}
 </style>
 <main>
-  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo.<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
+  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono di el pedido: «palito de queso con un capuchino de 12».<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
+  <section id="vp" hidden></section>
   <div id="list"></div>
   <p class="tip">Fuente: hojas PLU Región Bogotá, actualizadas a octubre de 2026. Coco y Baileys estaban anotados a mano.</p>
 </main>
@@ -97,19 +119,19 @@ const G=[
 ['Adición de tocineta','A','extra bacon',[['','51499']]],
 ['Almojábana La Locura','P','',[['','51419']]],
 ['Pan de bono La Locura','P','pandebono',[['','51420']]],
-['Baguette jamón y queso','P','',[['','4907']]],
-['Baguette queso','P','',[['','31288']]],
+['Baguette jamón y queso','P','baguet',[['','4907']]],
+['Baguette queso','P','baguet',[['','31288']]],
 ['Baguette arándanos','P','',[['','52170']]],
 ['Baguette chips de chocolate','P','',[['','52171']]],
-['Croissant cacao avellana','P','croissan cruasan',[['','41623']]],
-['Croissant almendras','P','croissan cruasan',[['','51381']]],
-['Croissant queso','P','croissan cruasan',[['','51989']]],
-['Croissant jamón y queso','P','croissan cruasan',[['','51946']]],
-['Croissant tradicional','P','croissan cruasan',[['','51740']]],
-['Croissant de cereales y semillas','P','croissan cruasan',[['','51998']]],
-['Croissant de frutos rojos','P','croissan cruasan',[['','51999']]],
+['Croissant cacao avellana','P','croissan cruasan croasan',[['','41623']]],
+['Croissant almendras','P','croissan cruasan croasan',[['','51381']]],
+['Croissant queso','P','croissan cruasan croasan',[['','51989']]],
+['Croissant jamón y queso','P','croissan cruasan croasan',[['','51946']]],
+['Croissant tradicional','P','croissan cruasan croasan',[['','51740']]],
+['Croissant de cereales y semillas','P','croissan cruasan croasan',[['','51998']]],
+['Croissant de frutos rojos','P','croissan cruasan croasan',[['','51999']]],
 ['Napolitana bombom','P','bombon',[['','51198']]],
-['Salchidedo','P','salchicha',[['','51201']]],
+['Salchidedo','P','salchicha salchi',[['','51201']]],
 ['Palito de queso','P','',[['','51118']]],
 ['Palito queso integral','P','',[['','51398']]],
 ['Palito queso bocadillo','P','',[['','51741']]],
@@ -128,8 +150,8 @@ const G=[
 ['Tartaleta de espinaca y queso','P','',[['','51997']]],
 ['Perroxxo tradicional','R','perro caliente',[['','51449']]],
 ['Perroxxo cheddar','R','perro caliente',[['','51441']]],
-['Perroxxo Poderoxxo','R','perro caliente',[['','52118']]],
-['Perroxxo Poderoxxo cheddar','R','perro caliente',[['','52121']]],
+['Perroxxo Poderoxxo','R','perro caliente poderoso',[['','52118']]],
+['Perroxxo Poderoxxo cheddar','R','perro caliente poderoso',[['','52121']]],
 ['Perroxxo apertura','R','perro caliente',[['','51493']]],
 ['Hamburguesa artesanal','R','',[['','51115']]],
 ['Lasaña mixta','L','lasagna',[['','51282']]],
@@ -152,8 +174,8 @@ const G=[
 ['Empanada lechona','E','',[['','52169']]],
 ['Empanada de pollo','E','',[['Trigo','51984'],['Maíz','51919']]],
 ['Empanada de carne','E','',[['Trigo','51993'],['Maíz','7708345837925']]],
-['Panzerotti de pollo','E','',[['','52116']]],
-['Panzerotti de salami','E','',[['','52117']]],
+['Panzerotti de pollo','E','panzeroti pancerotti',[['','52116']]],
+['Panzerotti de salami','E','panzeroti pancerotti',[['','52117']]],
 ['Pizza hawaiana','E','',[['','52142']]],
 ['Pizza pepperoni','E','peperoni',[['','52143']]],
 ['Pizza de carnes','E','',[['','52144']]],
@@ -161,17 +183,17 @@ const G=[
 ['Pizza criolla pollo','E','',[['','52146']]],
 ['Tinto','C','cafe',[['120ml','49900'],['210ml','36306']]],
 ['Americano','C','cafe',[['7oz 210','39075'],...s3('37793','37794','41983')]],
-['Capuccino','C','cappuccino capu cap',s3('37804','37806','39976')],
+['Capuccino','C','cappuccino capu cap capuchino',s3('37804','37806','39976')],
 ['Latte','C','late',s3('37810','37812','39980')],
 ['Café con leche','C','',s3('37798','37800','39978')],
 ['Espresso','C','expreso',[['Sencillo','39080'],['Doble','51088']]],
-['Capuccino caramelo','C','cappuccino capu cap carame',s3('39060','39062','39986')],
-['Capuccino vainilla','C','cappuccino capu cap vainil',s3('36338','36340','39984')],
-['Capuccino amaretto','C','cappuccino capu cap amaret ameretto',s3('50869','41600','51075')],
-['Capuccino macadamia','C','cappuccino capu cap macada',s3('47564','47568','47572')],
-['Mocaccino','C','moca mocha moccacino mokaccino',s3('39066','39068','39982')],
+['Capuccino caramelo','C','cappuccino capu cap capuchino carame',s3('39060','39062','39986')],
+['Capuccino vainilla','C','cappuccino capu cap capuchino vainil',s3('36338','36340','39984')],
+['Capuccino amaretto','C','cappuccino capu cap capuchino amaret ameretto amareto',s3('50869','41600','51075')],
+['Capuccino macadamia','C','cappuccino capu cap capuchino macada',s3('47564','47568','47572')],
+['Mocaccino','C','moca mocha moccacino mokaccino mocachino mokachino',s3('39066','39068','39982')],
 ['Café de la montaña','C','montana',[['7oz 210','39074'],['9oz 270','36333'],['12oz 360','36334']]],
-['Café autoridades','C','policia tinto',[['4oz 120','51155'],['7oz 210','37788']]],
+['Café autoridades','C','policia',[['4oz 120','51155'],['7oz 210','37788']]],
 ['Tinto domicilios','C','domiciliario',[['120ml','51125'],['210ml','51126']]],
 ['Granizado de café','C','frio',[['16oz','51848']]],
 ['Chocolate','B','',[['9oz 270','36330'],['12oz 360','51045']]],
@@ -181,7 +203,7 @@ const G=[
 ['Té chai','B','te verba yerba',[['9oz 270','36332']]],
 ['Té chai frío','B','te',[['12oz 360','41632']]],
 ['Té chai caramelo','B','te carm',[['9oz 270','51863']]],
-['Té matcha','B','te',[['9oz 270','52006']]],
+['Té matcha','B','te macha',[['9oz 270','52006']]],
 ['Leche deslactosada','B','deslac',[['7oz 210','49902'],['9oz 270','39079']]],
 ['Alpin caliente','B','alpina',[['9oz 270','51870']]],
 ['Avena caliente Alpina','B','',[['9oz 270','52004']]],
@@ -192,7 +214,7 @@ const G=[
 ['Aromática miel limón','B','',[['270ml','51850']]],
 ['Granizado de Milo','B','frio',[['16oz','51610']]],
 ['Shot','H','',[['Amaretto','51407'],['Caramelo','51403'],['Macadamia','51401'],['Vainilla','51402'],['Coco','52127']]],
-['Baileys','H','shot',[['','52128']]],
+['Baileys','H','shot beilis bailis beileys',[['','52128']]],
 ['Adición arequipe artesanal','H','extra',[['20g','51969']]],
 ['Adición salsa frutos rojos','H','extra',[['10g','51846']]],
 ['Adición salsa chocolate','H','extra',[['10g','51847']]]
@@ -201,10 +223,11 @@ const G=[
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const split=s=>norm(s).replace(/(\d)([a-z])/g,'$1 $2').split(/[^a-z0-9]+/).filter(Boolean);
 const STOP=new Set(['de','y','con','la','el','del']);
+const lws=l=>{const w=split(l);if(w.includes('oz'))w.push('onza','onzas');if(w.includes('ml'))w.push('mililitros');return w};
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const groups=G.map(([n,k,kw,vs],i)=>{
   const nw=split(n);
-  return {i,n,k,w0:nw[0],vs:vs.map(([l,c])=>({l,c,lw:split(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
+  return {i,n,k,w0:nw[0],nwc:nw.filter(w=>!STOP.has(w)),vs:vs.map(([l,c])=>({l,c,lw:lws(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
     ini1:nw.map(w=>w[0]).join(''),ini2:nw.filter(w=>!STOP.has(w)).map(w=>w[0]).join('')};
 });
 const byCode={};groups.forEach(g=>g.vs.forEach(v=>byCode[v.c]={g,v}));
@@ -217,6 +240,11 @@ function fuzzy(t,w){
   return false;
 }
 function textScore(g,t){
+  let b=ts(g,t);
+  if(b<4&&t.length>4&&t.endsWith('s')){b=Math.max(b,ts(g,t.slice(0,-1)));if(t.endsWith('es'))b=Math.max(b,ts(g,t.slice(0,-2)))}
+  return b;
+}
+function ts(g,t){
   let b=0;
   for(const w of g.words){
     if(w===t)return 6;
@@ -235,11 +263,11 @@ favs=ld('plu-favs',[]);uso=ld('plu-uso',{});rec=ld('plu-rec',[]);
 const isFav=g=>g.vs.some(v=>favs.includes(v.c));
 const used=g=>g.vs.reduce((a,v)=>a+(uso[v.c]||0),0);
 
-function search(toks,cat){
+function search(toks,cat,vo){
   const out=[];
   for(const g of groups){
     if(cat&&g.k!==cat)continue;
-    let score=0,vis=g.vs.map(()=>true),ok=true;
+    let score=0,vis=g.vs.map(()=>true),ok=true,hits=0;
     const narrow=m=>{const n=vis.map((x,i)=>x&&m[i]);if(n.some(Boolean)){vis=n;return true}return false};
     for(const t of toks){
       if(/^\d+$/.test(t)){
@@ -249,15 +277,21 @@ function search(toks,cat){
         if(t.length>=3){const cm=g.vs.map(v=>v.c.includes(t));if(narrow(cm)){score+=g.vs.some(v=>v.c.startsWith(t))?20:8;continue}}
         ok=false;break;
       }
-      const s=textScore(g,t);
-      if(s){score+=s;continue}
-      if(narrow(g.vs.map(v=>v.lw.some(w=>w.startsWith(t)||fuzzy(t,w))))){score+=3;continue}
+      if(vo&&STOP.has(t))continue;
+      let s=textScore(g,t);
+      if(vo&&t.length<=3&&!g.words.includes(t))s=0;
+      if(s){score+=s;hits++;continue}
+      if(vo){if(t.length>=3&&narrow(g.vs.map(x=>x.lw.some(w=>w.startsWith(t))))){score+=5;continue}}
+      else if(narrow(g.vs.map(x=>x.lw.some(w=>w.startsWith(t)||fuzzy(t,w))))){score+=3;continue}
       ok=false;break;
     }
     if(!ok)continue;
+    let raw=score;
+    if(vo&&!hits)raw=-99;
+    if(vo)raw-=0.5*g.nwc.filter(w=>!toks.some(t=>w===t||w.startsWith(t)||(t.endsWith('s')&&w.startsWith(t.slice(0,-1)))||fuzzy(t,w))).length;
     if(!/^\d/.test(toks[0])&&g.w0.startsWith(toks[0]))score+=2;
     score+=(isFav(g)?3:0)+Math.log2(used(g)+1);
-    out.push({g,score,vis});
+    out.push({g,score,vis,raw});
   }
   return out.sort((a,b)=>b.score-a.score||a.g.i-b.g.i);
 }
@@ -266,11 +300,11 @@ const $=id=>document.getElementById(id);
 let cat='',sel=0,cur=[];
 $('chips').innerHTML=[['','Todo'],...Object.entries(CATS)].map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${v}</button>`).join('');
 
-function row(r,idx){
+function row(r,idx,qty,alt){
   const {g,vis}=r,vs=g.vs.filter((v,i)=>vis[i]);
   const multi=vs.length>1||(vs.length===1&&vs[0].l&&g.vs.length>1);
   const f=isFav(g);
-  return `<div class="row${multi?' multi':''}${idx===sel?' sel':''}" data-i="${idx}"><span class="nm">${esc(g.n)}<small>${CATS[g.k]}${!multi&&vs[0].l?' · '+esc(vs[0].l):''}</small></span><div class="vs">${vs.map(v=>`<button class="pl${v.c.length>6?' long':''}" data-c="${v.c}">${multi&&v.l?`<i>${esc(v.l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div><button class="st" data-g="${g.i}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
+  return `<div class="row${multi?' multi':''}${idx===sel?' sel':''}" data-i="${idx}"><span class="nm">${qty>1?`<span class="qty">${qty}×</span> `:''}${esc(g.n)}<small>${alt?'¿O este? · ':''}${CATS[g.k]}${!multi&&vs[0].l?' · '+esc(vs[0].l):''}</small></span><div class="vs">${vs.map(v=>`<button class="pl${v.c.length>6?' long':''}" data-c="${v.c}">${multi&&v.l?`<i>${esc(v.l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div><button class="st" data-g="${g.i}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
 }
 const all=g=>({g,score:0,vis:g.vs.map(()=>true)});
 function render(){
@@ -310,6 +344,7 @@ async function copy(c,btn){
   try{await navigator.clipboard.writeText(c)}catch(e){ok=false}
   toast((ok?'Copiado ':'Código ')+'<b>'+c+'</b> · '+esc(it.g.n)+(it.v.l?' '+esc(it.v.l):''));
   if(btn){btn.classList.add('ok');setTimeout(()=>btn.classList.remove('ok'),600)}
+  if(btn&&btn.closest('#vp')){vDone.add(c);btn.classList.add('done')}
   if(document.activeElement===$('q')&&$('q').value)$('q').select();
 }
 
@@ -333,6 +368,103 @@ $('list').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');
   if(b)copy(b.dataset.c,b);
 });
+// ===== Voz =====
+let vDone=new Set(),vItems=[],vText='';
+const NUM={un:'1',una:'1',uno:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9',diez:'10',doce:'12',dieciseis:'16'};
+const FILL=new Set('con y e mas tambien ademas el la los las lo le de del me nos da dame deme regala regalame regaleme quiero quisiera porfa favor por para llevar aqui otro otra otros otras ok listo eh este pues vecino veci senor senora joven amigo hola gracias ahi pa como esta estas bien buenos buenas dias tardes noches cuanto vale es eso todo nada si no ya que'.split(' '));
+function matchSpan(S){
+  if(STOP.has(S[0])||STOP.has(S[S.length-1]))return null;
+  const txt=S.filter(t=>!/^\d+$/.test(t)&&!STOP.has(t));
+  if(!txt.length&&!(S.length===1&&S[0].length>=4))return null;
+  const rs=search(S,'',true);
+  if(!rs.length)return null;
+  rs.sort((a,b)=>b.raw-a.raw||b.score-a.score||a.g.i-b.g.i);
+  const top=rs[0];
+  if(top.raw<2.5*Math.max(1,txt.length))return null;
+  for(const t of [S[0],S[S.length-1]])if(FILL.has(t)&&!top.g.words.includes(t))return null;
+  return {top,alts:rs.filter(r=>r!==top&&r.raw===top.raw).slice(0,3),raw:top.raw};
+}
+function parseVoice(text){
+  const T=split(text).map(t=>NUM[t]||t),n=T.length,best=Array(n+1).fill(null),memo={};
+  best[0]={s:0,it:[]};
+  for(let i=0;i<n;i++){
+    const b=best[i];if(!b)continue;
+    const up=(j,s,it)=>{if(!best[j]||s>best[j].s)best[j]={s,it}};
+    up(i+1,b.s-(FILL.has(T[i])||/^\d+$/.test(T[i])?0.2:1),b.it);
+    for(let L=1;L<=Math.min(6,n-i);L++){
+      const S=T.slice(i,i+L),k=S.join(' ');
+      const m=k in memo?memo[k]:(memo[k]=matchSpan(S));
+      if(!m)continue;
+      const pq=i>0?+T[i-1]:NaN,qty=pq>=1&&pq<=10?pq:1;
+      up(i+L,b.s+m.raw-2,[...b.it,{...m,qty}]);
+    }
+  }
+  return best[n];
+}
+function renderVP(){
+  const vp=$('vp');
+  if(!vItems.length){vp.hidden=true;vp.innerHTML='';return}
+  vp.hidden=false;
+  vp.innerHTML=`<div class="vh"><span>Escuché: «${esc(vText)}»</span><button id="vclr">Listo</button></div>`+
+    vItems.map(it=>row(it.top,-3,it.qty)+it.alts.map(a=>row(a,-3,0,true)).join('')).join('');
+  vp.querySelectorAll('.pl').forEach(b=>{if(vDone.has(b.dataset.c))b.classList.add('done')});
+}
+let actx=null;
+function beep(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+function heard(alts){
+  let bp=null,bt='';
+  for(const t of alts){const p=parseVoice(t);if(p&&p.it.length&&(!bp||p.s>bp.s)){bp=p;bt=t}}
+  if(!bp){$('vtx').textContent='«'+alts[0]+'» · no reconocí productos';return false}
+  vText=bt.trim();vItems=bp.it;vDone=new Set();renderVP();
+  $('vtx').textContent='Escuchando… di el siguiente pedido';
+  beep();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+  window.scrollTo({top:0,behavior:'smooth'});
+  return true;
+}
+window.pluVoz=heard;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let sr=null,listening=false;
+function micUI(){
+  $('mic').setAttribute('aria-pressed',listening);
+  $('mic').setAttribute('aria-label',listening?'Apagar voz':'Activar voz');
+  $('vbar').hidden=!listening;
+}
+function startSR(){
+  if(!SR||sr||!listening||document.visibilityState!=='visible')return;
+  const r=new SR();sr=r;
+  r.lang='es-CO';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
+  r.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i];
+      if(res.isFinal)heard(Array.from(res,a=>a.transcript));
+      else $('vtx').textContent=res[0].transcript+'…';
+    }
+  };
+  r.onerror=e=>{
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){
+      listening=false;sv('plu-mic',false);micUI();
+      toast(e.error==='audio-capture'?'No encuentro el micrófono':'Permite el micrófono. Dentro de Claude no funciona: ábrelo desde GitHub.');
+    }
+  };
+  r.onend=()=>{if(sr===r)sr=null;if(listening)setTimeout(startSR,250)};
+  try{r.start()}catch(e){sr=null}
+}
+function stopSR(){const r=sr;sr=null;if(r){try{r.abort()}catch(e){}}}
+$('mic').addEventListener('click',()=>{
+  if(!SR)return toast('Este navegador no reconoce voz. Usa Google Chrome.');
+  listening=!listening;sv('plu-mic',listening);micUI();
+  if(listening){beep();$('vtx').textContent='Escuchando… di el pedido';startSR()}else stopSR();
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')startSR();else stopSR()});
+$('vp').addEventListener('click',e=>{
+  if(e.target.closest('#vclr')){vItems=[];renderVP();return}
+  const s=e.target.closest('.st');
+  if(s){const g=groups[+s.dataset.g];favs=isFav(g)?favs.filter(c=>!g.vs.some(v=>v.c===c)):[...favs,g.vs[0].c];sv('plu-favs',favs);render();renderVP();return}
+  const b=e.target.closest('[data-c]');
+  if(b)copy(b.dataset.c,b);
+});
+if(SR&&ld('plu-mic',false)){listening=true;micUI();startSR()}
+
 // Mantener la pantalla encendida (Screen Wake Lock)
 let want=ld('plu-wake',true),wl=null,wlErr=false,pend=null;
 const hasWL='wakeLock' in navigator;
