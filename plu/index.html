@@ -20,9 +20,11 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <body>
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:12px 16px 10px;box-shadow:0 5px 0 var(--yel)}
-.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto 8px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto 8px}
 h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
-.cnt{font-size:13px;opacity:.9}
+.cnt{font-size:13px;opacity:.9;margin-inline-start:auto}
+.wl{flex:none;min-height:32px;padding:0 10px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.wl[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--red)}
 .sbox{display:flex;gap:6px;max-width:760px;margin:0 auto;background:#fff;border-radius:14px;padding:4px}
 #q{flex:1;font:700 20px Archivo,sans-serif;padding:10px 10px;border:0;border-radius:10px;background:transparent;color:#1a0d0d;outline:0}
 #q::placeholder{color:#9a8585;font-weight:500}
@@ -34,7 +36,7 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 .chip[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#1a0d0d}
 </style>
 <header>
-  <div class="top"><h1>Buscador PLU</h1><span class="cnt" id="cnt"></span></div>
+  <div class="top"><h1>Buscador PLU</h1><span class="cnt" id="cnt"></span><button id="wl" class="wl" aria-pressed="false">Pantalla</button></div>
   <div class="sbox">
     <input id="q" type="search" inputmode="search" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="cap 12, perro, emp maiz, 37810…" aria-label="Buscar producto, tamaño o código">
     <button class="sb" id="clr" aria-label="Borrar">×</button>
@@ -331,6 +333,36 @@ $('list').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');
   if(b)copy(b.dataset.c,b);
 });
+// Mantener la pantalla encendida (Screen Wake Lock)
+let want=ld('plu-wake',true),wl=null,wlErr=false,pend=null;
+const hasWL='wakeLock' in navigator;
+function wlUI(){
+  const b=$('wl');
+  b.setAttribute('aria-pressed',!!wl);
+  b.textContent=!hasWL?'Pantalla: no compatible':wl?'Pantalla encendida':want?(wlErr?'Toca para fijar pantalla':'Activando…'):'Pantalla normal';
+}
+async function lock(){
+  if(!hasWL||!want||wl||document.visibilityState!=='visible'){wlUI();return}
+  if(pend)return pend;
+  pend=(async()=>{
+    try{
+      const s=await navigator.wakeLock.request('screen');wlErr=false;
+      if(!want){s.release();return}
+      wl=s;s.addEventListener('release',()=>{if(wl===s)wl=null;wlUI()});
+    }catch(e){wlErr=true}
+  })();
+  await pend;pend=null;wlUI();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
+document.addEventListener('pointerdown',e=>{if(want&&!wl&&!e.target.closest('#wl'))lock()},{passive:true});
+$('wl').addEventListener('click',async e=>{
+  e.stopPropagation();
+  if(!hasWL)return toast('Este navegador no permite mantener la pantalla encendida');
+  if(wl){want=false;sv('plu-wake',want);try{await wl.release()}catch(err){}wl=null;wlUI();toast('La pantalla se apagará normal')}
+  else{want=true;sv('plu-wake',want);await lock();if(!wl)toast('Ábrela en el navegador (GitHub) para que funcione')}
+});
+wlUI();lock();
+
 render();
 if(matchMedia('(pointer:fine)').matches)q.focus();
 }
