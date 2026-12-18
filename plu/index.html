@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador PLU OXXO</title>
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e1251b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +89,8 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 #vp[hidden]{display:none}
 .vh{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0 6px}
 .vh span{font-size:14px;color:var(--mut);font-weight:700}
-.vh span{flex:1}
+.vh span{flex:1;font-size:16px!important;color:var(--ink)!important}
+.vh small{display:block;font-size:12px;color:var(--mut);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vh #vrep{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .vh button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
 #vp .row{border-bottom-color:var(--line)}
@@ -94,14 +99,34 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 #vp .pl.done{animation:none;background:#1db954;color:#fff}
 @keyframes blink{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){#vp .pl:not(.done){outline:3px solid var(--red)}}
+.add{margin:24px 0 8px;border:2px solid var(--line);border-radius:14px;padding:4px 12px}
+.add summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.add form{display:grid;gap:10px;padding:4px 0 12px}
+.add label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.add input,.add select{font:16px Archivo,sans-serif;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.add form button{min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:900}
+.mi{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.mi span{flex:1}.mi button{min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:none;font-weight:700}
+.rm{font-size:26px!important;color:var(--red)!important}
 .none{padding:36px 0;text-align:center;color:var(--mut)}
 kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 .desk{display:none}@media (pointer:fine){.desk{display:inline}}
 </style>
 <main>
-  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono (beta) di el pedido: «palito de queso con un capuchino grande». Si pregunta el tamaño, responde «mediano» o «de 12».<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
+  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono (beta) di el pedido: «palito de queso con un capuchino grande». Si pregunta el tamaño, responde «mediano» o «de 12». El pedido se va sumando; di «quita el capuchino» o «nuevo cliente».<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
   <section id="vp" hidden></section>
   <div id="list"></div>
+  <details class="add" id="add"><summary>Agregar un código nuevo</summary>
+    <p class="tip">Si llega un producto que no está en la lista, agrégalo aquí. Se guarda solo en este celular.</p>
+    <form id="addf">
+      <label>Nombre<input id="an" required maxlength="60" placeholder="Ej: Empanada hawaiana"></label>
+      <label>Código PLU<input id="ac" required inputmode="numeric" pattern="[0-9]{3,14}" maxlength="14" placeholder="Ej: 52201"></label>
+      <label>Tamaño (opcional)<input id="al" maxlength="20" placeholder="Ej: 12oz 360"></label>
+      <label>Categoría<select id="ak"></select></label>
+      <button type="submit">Guardar código</button>
+    </form>
+    <div id="mine"></div>
+  </details>
   <p class="tip">Fuente: hojas PLU Región Bogotá, actualizadas a octubre de 2026. Coco y Baileys estaban anotados a mano.</p>
 </main>
 
@@ -235,6 +260,9 @@ const SZ={pequeno:[['4'],'min'],pequena:[['4'],'min'],pequenito:[['4'],'min'],pe
  grande:[['12','16'],'max'],grandes:[['12','16'],'max'],grandote:[['16'],'max'],jumbo:[['16'],'max'],gigante:[['16'],'max'],extragrande:[['16'],'max']};
 const ph=w=>w.replace(/ch/g,'X').replace(/qu/g,'k').replace(/c([ei])/g,'s$1').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'b').replace(/ll/g,'y').replace(/h/g,'').replace(/x/g,'ks').replace(/X/g,'ch').replace(/(.)\1+/g,'$1');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let CUSTOM=[];try{CUSTOM=JSON.parse(localStorage.getItem('plu-custom'))||[]}catch(e){}
+const NBASE=G.length;
+CUSTOM.forEach(c=>G.push([c.n,c.k,'propio nuevo',[[c.l||'',c.c]]]));
 const groups=G.map(([n,k,kw,vs],i)=>{
   const nw=split(n);
   return {i,n,k,w0:nw[0],sized:vs.some(([l])=>/oz|ml/i.test(l)),nwc:nw.filter(w=>!STOP.has(w)),vs:vs.map(([l,c])=>({l,c,lw:lws(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
@@ -334,7 +362,7 @@ function row(r,idx,qty,alt){
   const {g,vis}=r,vs=g.vs.filter((v,i)=>vis[i]);
   const multi=vs.length>1||(vs.length===1&&vs[0].l&&g.vs.length>1);
   const f=isFav(g);
-  return `<div class="row${multi?' multi':''}${idx===sel?' sel':''}" data-i="${idx}"><span class="nm">${qty>1?`<span class="qty">${qty}×</span> `:''}${esc(g.n)}<small>${alt?'¿O este? · ':''}${CATS[g.k]}${!multi&&vs[0].l?' · '+esc(vs[0].l):''}</small></span><div class="vs">${vs.map(v=>`<button class="pl${v.c.length>6?' long':''}" data-c="${v.c}">${multi&&v.l?`<i>${esc(v.l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div><button class="st" data-g="${g.i}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
+  return `<div class="row${multi?' multi':''}${idx===sel?' sel':''}" data-i="${idx}"><span class="nm">${qty>1?`<span class="qty">${qty}×</span> `:''}${esc(g.n)}<small>${alt?'¿O este? · ':''}${g.i>=NBASE?'Agregado por ti · ':''}${CATS[g.k]}${!multi&&vs[0].l?' · '+esc(vs[0].l):''}</small></span><div class="vs">${vs.map(v=>`<button class="pl${v.c.length>6?' long':''}" data-c="${v.c}">${multi&&v.l?`<i>${esc(v.l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div><button class="st" data-g="${g.i}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
 }
 const all=g=>({g,score:0,vis:g.vs.map(()=>true)});
 function render(){
@@ -399,7 +427,7 @@ $('list').addEventListener('click',e=>{
   if(b)copy(b.dataset.c,b);
 });
 // ===== Voz (beta) =====
-let vDone=new Set(),vItems=[],vText='',vSig='',lastSay='';
+let vDone=new Set(),base=[],tent=[],vText='',lastSay='',lastAct=0,learn=ld('plu-learn',{});
 const NUM={un:'1',una:'1',uno:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9',diez:'10',doce:'12',dieciseis:'16'};
 const FILL=new Set('con y e mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esto pues vecino veci senor senora joven amigo amiga mi hola gracias ahi pa como esta estas bien buenos buenas dias tardes noches cuanto vale es eso todo nada si no ya que oiga seria pagar tarjeta efectivo bolsa extra'.split(' '));
 const DIG=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
@@ -410,10 +438,12 @@ function matchSpan(S){
   const rs=search(S,'',true);
   if(!rs.length)return null;
   rs.sort((a,b)=>b.raw-a.raw||b.score-a.score||a.g.i-b.g.i);
-  const top=rs[0];
+  const top=rs[0],key=S.filter(t=>!SZ[t]&&!/^\d+$/.test(t)).join(' ');
   if(top.raw<2.5*Math.max(1,txt.length))return null;
   for(const t of [S[0],S[S.length-1]])if(FILL.has(t)&&!top.g.words.includes(t))return null;
-  return {top,alts:rs.filter(r=>r!==top&&r.raw===top.raw).slice(0,3),raw:top.raw};
+  const L=learn[key];
+  if(L){const r=rs.find(x=>x.g.n===L);if(r)return {top:r,alts:[],raw:top.raw+1,key}}
+  return {top,alts:rs.filter(r=>r!==top&&r.raw===top.raw).slice(0,3),raw:top.raw,key};
 }
 const toks=text=>split(text).map(t=>NUM[t]||t);
 function parseVoice(text){
@@ -435,7 +465,7 @@ function parseVoice(text){
 }
 function bestParse(alts){let bp=null,bt='';for(const t of alts){const p=parseVoice(t);if(p&&(!bp||p.s>bp.s)){bp=p;bt=t}}return bp?{p:bp,t:bt.trim()}:null}
 const visN=r=>r.vis.filter(Boolean).length;
-const pending=()=>vItems.filter(it=>it.alts.length||visN(it.top)>1);
+const pending=()=>base.filter(it=>it.alts.length||visN(it.top)>1);
 // Respuesta corta a una pregunta: "grande", "de 12", "el de maíz", "cheddar"
 function refine(text){
   const T=toks(text).filter(t=>SZ[t]||!FILL.has(t));
@@ -455,17 +485,20 @@ function refine(text){
       }
       if(ok&&sc>0&&(!best||sc>best.sc))best={g:c.g,vis,sc};
     }
-    if(best){it.top={g:best.g,vis:best.vis,score:0,raw:0};it.alts=[];changed.push(it)}
+    if(best){if(it.alts.length&&it.key){learn[it.key]=best.g.n;sv('plu-learn',learn)}it.top={g:best.g,vis:best.vis,score:0,raw:0};it.alts=[];changed.push(it)}
   }
   return changed;
 }
-const sig=its=>its.map(it=>it.qty+':'+it.top.g.i+':'+it.top.vis.join('')+':'+it.alts.length).join('|');
 function renderVP(){
-  const vp=$('vp');
-  if(!vItems.length){vp.hidden=true;vp.innerHTML='';return}
+  const vp=$('vp'),all=[...base,...tent];
+  if(!all.length){vp.hidden=true;vp.innerHTML='';return}
   vp.hidden=false;
-  vp.innerHTML=`<div class="vh"><span>Escuché: «${esc(vText)}»</span><button id="vrep" aria-label="Repetir en voz alta">Repetir</button><button id="vclr">Listo</button></div>`+
-    vItems.map(it=>row(it.top,-3,it.qty)+it.alts.map(a=>row(a,-3,0,true)).join('')).join('');
+  const n=base.reduce((a,it)=>a+it.qty,0);
+  vp.innerHTML=`<div class="vh"><span>Pedido${n?' · '+n+(n===1?' producto':' productos'):''}<small>${vText?'Último: «'+esc(vText)+'»':''}</small></span><button id="vrep" aria-label="Repetir en voz alta">Repetir</button><button id="vclr">Nuevo cliente</button></div>`+
+    all.map((it,k)=>{
+      const rm=k<base.length?k:-1;
+      return [it.top,...it.alts].map((r,j)=>row(r,-3,j?0:it.qty,j>0).replace(/<button class="st"[^>]*>.*?<\/button><\/div>$/,rm>=0&&!j?`<button class="st rm" data-rm="${rm}" aria-label="Quitar del pedido">×</button></div>`:'<span></span></div>')).join('');
+    }).join('');
   vp.querySelectorAll('.pl').forEach(b=>{if(vDone.has(b.dataset.c))b.classList.add('done')});
 }
 // ---- dictado en voz alta
@@ -505,29 +538,50 @@ function speech(items){
 }
 let actx=null;
 function beep(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+function newCustomer(){base=[];tent=[];vDone=new Set();vText='';lastSay='';renderVP()}
 function show(items,text,final){
-  const sg=sig(items);
-  const isNew=sg!==vSig;
-  if(isNew){vText=text;vItems=items;vSig=sg;vDone=new Set();renderVP();try{navigator.vibrate&&navigator.vibrate(50)}catch(e){}window.scrollTo({top:0,behavior:'smooth'})}
-  if(final){lastSay=speech(vItems);if(ttsOn)say(lastSay);else beep()}
+  if(base.length&&Date.now()-lastAct>90000)newCustomer();
+  lastAct=Date.now();
+  if(!final){tent=items;vText=text;renderVP();return}
+  tent=[];
+  const added=[];
+  for(const it of items){
+    const same=base.find(b=>!b.alts.length&&!it.alts.length&&b.top.g===it.top.g&&b.top.vis.join()===it.top.vis.join());
+    if(same){same.qty+=it.qty;added.push({...same,qty:it.qty})}else{base.push(it);added.push(it)}
+  }
+  vText=text;renderVP();
+  try{navigator.vibrate&&navigator.vibrate(50)}catch(e){}
+  window.scrollTo({top:0,behavior:'smooth'});
+  lastSay=speech(added);if(ttsOn)say(lastSay);else beep();
 }
-// texto final (o parcial) reconocido
+const REMOVE=new Set(['quita','quitale','quitar','quitame','saca','sacale','elimina','eliminar','cancela','cancelar','borra','borrar','sin']);
 function heard(alts,final=true){
-  const T0=toks(alts[0]);
-  if(final&&T0.some(t=>/^(repite|repita|repetir|repiteme)$/.test(t))){say(lastSay);return true}
-  if(final&&pending().length&&T0.length<=4){
-    let ch=[];for(const a of alts){ch=refine(a);if(ch.length)break}
-    if(ch.length){vSig=sig(vItems);renderVP();lastSay=speech(ch);if(ttsOn)say(lastSay);else beep();$('vtx').textContent='«'+alts[0]+'»';return true}
+  const T0=toks(alts[0]),j=T0.join(' ');
+  if(final){
+    if(T0.some(t=>/^(repite|repita|repetir|repiteme)$/.test(t))){say(lastSay);return true}
+    if(/\b(nuevo|siguiente|otro|proximo) cliente\b|\b(borra|borrar|cancela|cancelar|limpia|limpiar) (todo|el pedido|pedido)\b/.test(j)){newCustomer();say('Nuevo cliente');$('vtx').textContent='Nuevo cliente · escuchando…';return true}
+    if(base.length&&REMOVE.has(T0[0])){
+      const r=bestParse([T0.slice(1).join(' ')]);
+      if(r){
+        const gs=new Set(r.p.it.flatMap(it=>[it.top.g,...it.alts.map(a=>a.g)]));
+        const out=base.filter(it=>gs.has(it.top.g)||it.alts.some(a=>gs.has(a.g)));
+        if(out.length){base=base.filter(it=>!out.includes(it));renderVP();say('Quitado: '+out.map(it=>spName(it.top.g.n)).join(', '));$('vtx').textContent='Quitado · escuchando…';return true}
+      }
+    }
+    if(pending().length&&T0.length<=4){
+      let ch=[];for(const a of alts){ch=refine(a);if(ch.length)break}
+      if(ch.length){tent=[];lastAct=Date.now();renderVP();lastSay=speech(ch);if(ttsOn)say(lastSay);else beep();$('vtx').textContent='«'+alts[0]+'»';return true}
+    }
   }
   const r=bestParse(alts);
-  if(!r){if(final)$('vtx').textContent='«'+alts[0]+'» · no reconocí productos';return false}
+  if(!r){if(final){if(tent.length){tent=[];renderVP()}$('vtx').textContent='«'+alts[0]+'» · no reconocí productos'}return false}
   show(r.p.it,r.t,final);
-  $('vtx').textContent=final?'Escuchando… di el siguiente pedido':r.t+'…';
+  $('vtx').textContent=final?'Escuchando… di el siguiente producto':r.t+'…';
   return true;
 }
 window.pluVoz=heard;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let sr=null,listening=false,itT=null;
+let sr=null,listening=false,itT=null,netWarn=0;
 function micUI(){
   $('mic').setAttribute('aria-pressed',listening);
   $('mic').setAttribute('aria-label',listening?'Apagar voz':'Activar voz');
@@ -548,6 +602,7 @@ function startSR(){
     }
   };
   r.onerror=e=>{
+    if(e.error==='network'&&Date.now()-netWarn>60000){netWarn=Date.now();toast('Sin internet la voz no funciona. El buscador escrito sí.')}
     if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){
       listening=false;sv('plu-mic',false);micUI();
       toast(e.error==='audio-capture'?'No encuentro el micrófono':'Permite el micrófono. Dentro de Claude no funciona: ábrelo desde GitHub.');
@@ -565,15 +620,37 @@ $('mic').addEventListener('click',()=>{
 $('tts').addEventListener('click',()=>{ttsOn=!ttsOn;sv('plu-tts',ttsOn);micUI();if(ttsOn)say('Dictado activado');else TTS&&TTS.cancel()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')startSR();else stopSR()});
 $('vp').addEventListener('click',e=>{
-  if(e.target.closest('#vclr')){vItems=[];vSig='';renderVP();TTS&&TTS.cancel();return}
-  if(e.target.closest('#vrep')){say(lastSay||speech(vItems));return}
+  if(e.target.closest('#vclr')){newCustomer();TTS&&TTS.cancel();return}
+  const rmB=e.target.closest('[data-rm]');
+  if(rmB){base.splice(+rmB.dataset.rm,1);renderVP();return}
+  if(e.target.closest('#vrep')){say(lastSay||speech(base));return}
   const s=e.target.closest('.st');
   if(s){const g=groups[+s.dataset.g];favs=isFav(g)?favs.filter(c=>!g.vs.some(v=>v.c===c)):[...favs,g.vs[0].c];sv('plu-favs',favs);render();renderVP();return}
   const b=e.target.closest('[data-c]');
-  if(b)copy(b.dataset.c,b);
+  if(!b)return;
+  copy(b.dataset.c,b);
+  const g=byCode[b.dataset.c].g;
+  for(const it of [...base,...tent]){
+    if(!it.alts.length)continue;
+    const pick=[it.top,...it.alts].find(r=>r.g===g);
+    if(pick){if(it.key){learn[it.key]=g.n;sv('plu-learn',learn)}it.top=pick;it.alts=[];renderVP();break}
+  }
 });
 micUI();
 if(SR&&ld('plu-mic',false)){listening=true;micUI();startSR()}
+
+// ===== Códigos propios
+$('ak').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+function mineUI(){$('mine').innerHTML=CUSTOM.map((c,i)=>`<div class="mi"><span><b>${esc(c.c)}</b> · ${esc(c.n)}${c.l?' '+esc(c.l):''}</span><button data-del="${i}">Borrar</button></div>`).join('')}
+mineUI();
+$('addf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const c={n:$('an').value.trim(),c:$('ac').value.trim(),l:$('al').value.trim(),k:$('ak').value};
+  if(!c.n||!/^\d{3,14}$/.test(c.c))return toast('Revisa el nombre y el código');
+  if(byCode[c.c])return toast('Ese código ya existe: '+esc(byCode[c.c].g.n));
+  CUSTOM.push(c);sv('plu-custom',CUSTOM);location.reload();
+});
+$('mine').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;CUSTOM.splice(+b.dataset.del,1);sv('plu-custom',CUSTOM);location.reload()});
 
 // Mantener la pantalla encendida (Screen Wake Lock)
 let want=ld('plu-wake',true),wl=null,wlErr=false,pend=null;
@@ -609,5 +686,6 @@ render();
 if(matchMedia('(pointer:fine)').matches)q.focus();
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
