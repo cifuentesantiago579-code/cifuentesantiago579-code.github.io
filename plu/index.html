@@ -43,7 +43,9 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 .beta{flex:none;font-size:11px;font-weight:900;background:#fff;color:var(--red);border-radius:5px;padding:1px 5px}
 .tts{flex:none;min-height:34px;padding:0 10px;border-radius:99px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-size:12px;font-weight:700}
 .tts[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
-.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--yel);animation:blink 1s ease-in-out infinite}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35)}
+.on .dot{background:var(--yel)}
+.voz .dot{background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.4)}
 .chips{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:10px auto 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:700;font-size:14px}
@@ -52,12 +54,18 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 <header>
   <div class="top"><h1>Buscador PLU</h1><span class="cnt" id="cnt"></span><button id="wl" class="wl" aria-pressed="false">Pantalla</button></div>
   <div class="sbox">
-    <input id="q" type="search" inputmode="search" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="cap 12, perro, emp maiz, 37810…" aria-label="Buscar producto, tamaño o código">
+    <input id="q" type="search" inputmode="search" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="cap 12, perro…" aria-label="Buscar producto, tamaño o código">
     <button class="sb" id="clr" aria-label="Borrar">×</button>
     <button class="sb" id="kb" aria-label="Cambiar a teclado numérico">123</button>
     <button class="sb mic" id="mic" aria-pressed="false" aria-label="Activar voz"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>
   </div>
-  <div class="vbar" id="vbar" hidden><span class="dot"></span><span class="beta">Beta</span><span id="vtx">Escuchando… di el pedido</span><button id="tts" class="tts" aria-pressed="true">Dictar: sí</button></div>
+  <div class="vbar" id="vbar" hidden><span class="dot"></span><span class="beta">Beta</span><span id="vtx">Escuchando… di el pedido</span><button id="tts" class="tts" aria-pressed="true">Dictar: sí</button><button id="gear" class="tts" aria-expanded="false">Ajustes</button></div>
+  <div class="set" id="set" hidden>
+    <label>Voz<select id="sv"><option value="">Automática</option></select></label>
+    <label>Velocidad<input id="sr" type="range" min="0.8" max="1.8" step="0.05"></label>
+    <label>Volumen<input id="so" type="range" min="0.2" max="1" step="0.05"></label>
+    <div><button id="sp" type="button">Probar</button><button id="sl" type="button">Olvidar lo aprendido</button></div>
+  </div>
   <div class="chips" id="chips"></div>
 </header>
 
@@ -93,11 +101,31 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 .vh small{display:block;font-size:12px;color:var(--mut);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vh #vrep{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .vh button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
-#vp .row{border-bottom-color:var(--line)}
-#vp .row:last-child{border-bottom:0}
-#vp .pl{animation:blink 1s ease-in-out infinite}
-#vp .pl.done{animation:none;background:#1db954;color:#fff}
-@keyframes blink{50%{opacity:.3}}
+.vr{display:grid;grid-template-columns:auto minmax(0,1fr) auto 40px;align-items:center;gap:6px 8px;padding:7px 0;border-top:1px solid var(--line)}
+.vr .vc{order:2}.vr .rm{order:3}
+.vr.multi{grid-template-columns:auto minmax(0,1fr) 40px}.vr.multi .vc{order:4;grid-column:1/-1}
+.vn{font-weight:700;font-size:17px;line-height:1.2}
+.vr .qty{border:0;background:var(--red);color:#fff;border-radius:8px;min-width:44px;height:44px;font-size:17px;font-weight:900}
+.vr .rm{width:40px;height:44px;border:0;background:none;font-size:26px;color:var(--mut)}
+.vc{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:480px){.vr:has(.long){grid-template-columns:auto minmax(0,1fr) 40px}.vr:has(.long) .vc{order:4;grid-column:1/-1}}
+.oye .chips,.oye main>.tip:first-child{display:none}
+#vp .pl{flex:1 1 130px;min-height:54px;animation:blink 1.1s ease-in-out infinite}
+#vp .pl b{font-size:28px}#vp .pl.long b{font-size:21px}
+#vp .pl i{font-size:13px}
+#vp .pl.done{animation:none;background:#0f7a37;color:#fff}
+.gs{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 10px}
+.gs span{flex:1 0 100%;font-size:14px;color:var(--mut);font-weight:700}
+.gs button{min-height:44px;padding:0 14px;border:2px solid var(--red);border-radius:10px;background:none;font-weight:700}
+.set{max-width:760px;margin:8px auto 0;background:#fff;color:#1a0d0d;border-radius:14px;padding:12px;display:grid;gap:10px}
+.set[hidden]{display:none}
+.set label{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px;font-size:14px;font-weight:700}
+.set select{font:16px Archivo,sans-serif;padding:9px;border:2px solid #f0dcda;border-radius:10px;background:#fff;color:#1a0d0d;color-scheme:light}
+.set input{accent-color:var(--red);height:32px}
+.set div{display:flex;flex-wrap:wrap;gap:8px}
+.set button{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;font-size:14px}
+.set #sl{background:#f6e6e5;color:#1a0d0d}.set button:disabled{opacity:.6}
+@keyframes blink{50%{background:#fff3c4}}
 @media (prefers-reduced-motion:reduce){#vp .pl:not(.done){outline:3px solid var(--red)}}
 .add{margin:24px 0 8px;border:2px solid var(--line);border-radius:14px;padding:4px 12px}
 .add summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
@@ -107,13 +135,12 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 .add form button{min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:900}
 .mi{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .mi span{flex:1}.mi button{min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:none;font-weight:700}
-.rm{font-size:26px!important;color:var(--red)!important}
 .none{padding:36px 0;text-align:center;color:var(--mut)}
 kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 .desk{display:none}@media (pointer:fine){.desk{display:inline}}
 </style>
 <main>
-  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono (beta) di el pedido: «palito de queso con un capuchino grande». Si pregunta el tamaño, responde «mediano» o «de 12». El pedido se va sumando; di «quita el capuchino» o «nuevo cliente».<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
+  <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono (beta) di el pedido: «palito de queso con un capuchino grande». «Otro» suma, «quita el tinto» quita y «nuevo cliente» empieza de cero.<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
   <section id="vp" hidden></section>
   <div id="list"></div>
   <details class="add" id="add"><summary>Agregar un código nuevo</summary>
@@ -258,7 +285,7 @@ const lws=l=>{const w=split(l);if(w.includes('oz'))w.push('onza','onzas');if(w.i
 const SZ={pequeno:[['4'],'min'],pequena:[['4'],'min'],pequenito:[['4'],'min'],pequenita:[['4'],'min'],chiquito:[['4'],'min'],chiquita:[['4'],'min'],chico:[['4'],'min'],chica:[['4'],'min'],peque:[['4'],'min'],
  mediano:[['7','9'],'mid'],mediana:[['7','9'],'mid'],medianos:[['7','9'],'mid'],medianas:[['7','9'],'mid'],pequenos:[['4'],'min'],pequenas:[['4'],'min'],chiquitos:[['4'],'min'],chiquitas:[['4'],'min'],medianito:[['7','9'],'mid'],regular:[['7','9'],'mid'],
  grande:[['12','16'],'max'],grandes:[['12','16'],'max'],grandote:[['16'],'max'],jumbo:[['16'],'max'],gigante:[['16'],'max'],extragrande:[['16'],'max']};
-const ph=w=>w.replace(/ch/g,'X').replace(/qu/g,'k').replace(/c([ei])/g,'s$1').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'b').replace(/ll/g,'y').replace(/h/g,'').replace(/x/g,'ks').replace(/X/g,'ch').replace(/(.)\1+/g,'$1');
+const ph=w=>w.replace(/ch|sh/g,'X').replace(/qu/g,'k').replace(/c([ei])/g,'s$1').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'b').replace(/ll/g,'y').replace(/h/g,'').replace(/x/g,'ks').replace(/X/g,'ch').replace(/(.)\1+/g,'$1');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let CUSTOM=[];try{CUSTOM=JSON.parse(localStorage.getItem('plu-custom'))||[]}catch(e){}
 const NBASE=G.length;
@@ -268,7 +295,7 @@ const groups=G.map(([n,k,kw,vs],i)=>{
   return {i,n,k,w0:nw[0],sized:vs.some(([l])=>/oz|ml/i.test(l)),nwc:nw.filter(w=>!STOP.has(w)),vs:vs.map(([l,c])=>({l,c,lw:lws(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
     ini1:nw.map(w=>w[0]).join(''),ini2:nw.filter(w=>!STOP.has(w)).map(w=>w[0]).join('')};
 });
-groups.forEach(g=>g.pw=g.words.map(ph));
+groups.forEach((g,i)=>{g.vw=[...new Set([...split(g.n),...split(G[i][2])])].filter(w=>!STOP.has(w));g.pv=g.vw.map(ph)});
 const byCode={};groups.forEach(g=>g.vs.forEach(v=>byCode[v.c]={g,v}));
 
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
@@ -305,16 +332,27 @@ function applySize(g,vis,t){
   const pick=z[1]==='min'?on[0]:z[1]==='max'?on[on.length-1]:on[Math.floor((on.length-1)/2)];
   return vis.map((_,i)=>i===pick);
 }
+// Voz: Chrome entrega palabras completas, así que se comparan completas y por cómo suenan
 function vScore(g,t){
-  const b0=textScore(g,t);if(b0>=4)return b0;
-  let b=b0;
-  const tryP=p=>{for(const w of g.pw){if(w===p)return 5;if(p.length>=4&&w.startsWith(p))b=Math.max(b,4);else if(p.length>=4&&b<3){const k=p.length>=8?2:1;if(lev(p,w.slice(0,p.length))<=k||lev(p,w)<=k)b=3}}return b};
-  const p=ph(t);let r=tryP(p);
-  if(r<4&&p.length>4&&p.endsWith('s'))r=Math.max(r,tryP(p.slice(0,-1)));
-  return r;
+  let b=0;const p=ph(t);
+  for(let i=0;i<g.vw.length;i++){
+    const w=g.vw[i],q=g.pv[i];
+    if(w===t)return 6;
+    if(q===p||t+'s'===w||w+'s'===t||w+'es'===t||(p.length>3&&(q+'s'===p||q+'es'===p)))b=Math.max(b,5);
+    else if(t.length>=4&&w.startsWith(t)&&t.length/w.length>=.6)b=Math.max(b,4);
+    else if(b<3&&t.length>=4&&near(t,p,w,q))b=3;
+  }
+  return b;
+}
+function near(t,p,w,q){
+  const n=Math.max(t.length,w.length);
+  if(n<4||w.length<4)return false;
+  const d=Math.min(lev(t,w),lev(p,q));
+  if(n<=5)return d<=1&&t[0]===w[0];
+  return d<=(Math.min(t.length,w.length)>=7?2:1);
 }
 let favs=[],uso={},rec=[];
-const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 favs=ld('plu-favs',[]);uso=ld('plu-uso',{});rec=ld('plu-rec',[]);
 const isFav=g=>g.vs.some(v=>favs.includes(v.c));
@@ -336,10 +374,10 @@ function search(toks,cat,vo){
       }
       if(SZ[t]){vis=applySize(g,vis,t);score+=4;continue}
       if(vo&&STOP.has(t))continue;
-      let s=vo?vScore(g,t):textScore(g,t);
+      let s=vo?vC(g,t):textScore(g,t);
       if(vo&&t.length<=3&&!g.words.includes(t))s=0;
       if(s){score+=s;hits++;continue}
-      if(vo){if(t.length>=3&&narrow(g.vs.map(x=>x.lw.some(w=>w.startsWith(t))))){score+=5;continue}}
+      if(vo){if(t.length>=3&&(narrow(g.vs.map(x=>x.lw.includes(t)))||narrow(g.vs.map(x=>x.lw.some(w=>!isN(w)&&near(t,ph(t),w,ph(w))))))){score+=5;continue}}
       else if(narrow(g.vs.map(x=>x.lw.some(w=>w.startsWith(t)||fuzzy(t,w))))){score+=3;continue}
       ok=false;break;
     }
@@ -402,7 +440,6 @@ async function copy(c,btn){
   try{await navigator.clipboard.writeText(c)}catch(e){ok=false}
   toast((ok?'Copiado ':'Código ')+'<b>'+c+'</b> · '+esc(it.g.n)+(it.v.l?' '+esc(it.v.l):''));
   if(btn){btn.classList.add('ok');setTimeout(()=>btn.classList.remove('ok'),600)}
-  if(btn&&btn.closest('#vp')){vDone.add(c);btn.classList.add('done')}
   if(document.activeElement===$('q')&&$('q').value)$('q').select();
 }
 
@@ -426,217 +463,403 @@ $('list').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');
   if(b)copy(b.dataset.c,b);
 });
-// ===== Voz (beta) =====
-let vDone=new Set(),base=[],tent=[],vText='',lastSay='',lastAct=0,learn=ld('plu-learn',{});
+// ===== Voz (beta) · motor 3 =====
+// El pedido = base (frases ya cerradas) + seg (frase en curso, se recalcula entera en cada resultado).
+let vDone=new Set(),base=[],seg=[],vText='',lastSay='',lastAct=0,learn=ld('plu-learn',{}),guess=null;
 const NUM={un:'1',una:'1',uno:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9',diez:'10',doce:'12',dieciseis:'16'};
-const FILL=new Set('con y e mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esto pues vecino veci senor senora joven amigo amiga mi hola gracias ahi pa como esta estas bien buenos buenas dias tardes noches cuanto vale es eso todo nada si no ya que oiga seria pagar tarjeta efectivo bolsa extra'.split(' '));
+const FILL=new Set('con y e o mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme regalas quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esta esto pues vecino vecina veci senor senora joven amigo amiga mi hola gracias ahi pa como estas bien buenos buenas dias tardes noches cuanto cuantos vale es eso todo nada si no ya que oiga seria pagar pago tarjeta efectivo bolsa extra ay a ver un una tiene tienen hay al se cual cuales vendes venden costo cuesta mil pesos nequi daviplata factura puntos cedula numero'.split(' '));
 const DIG=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
+const isN=t=>/^\d+$/.test(t);
+const toks=text=>split(text).map(t=>NUM[t]||t);
+// --- memoria de puntajes: cada palabra se compara una sola vez con el catálogo
+const SC=new Map();
+function vC(g,t){let a=SC.get(t);if(!a){if(SC.size>3000)SC.clear();a=groups.map(x=>vScore(x,t));SC.set(t,a)}return a[g.i]}
+const MS=new Map();
 function matchSpan(S){
+  const k=S.join(' ');
+  if(!MS.has(k)){if(MS.size>4000)MS.clear();MS.set(k,matchSpan0(S))}
+  return MS.get(k);
+}
+// palabras que solas no son un producto
+const ALONE=new Set('frio fria caliente calientes extra salsa artesanal tradicional apertura locura sencillo sencilla propio nuevo caro cara caras caros carta corta cambio agua alas carnes salado dulce queso pan pollo carne jamon'.split(' '));
+const spanKey=S=>S.filter(t=>!SZ[t]&&!isN(t)).join(' ');
+function matchSpan0(S){
   if(STOP.has(S[0])||STOP.has(S[S.length-1]))return null;
-  const txt=S.filter(t=>!/^\d+$/.test(t)&&!STOP.has(t)&&!SZ[t]);
+  const key=spanKey(S),L=learn[key]&&groups.find(g=>g.n===learn[key]);
+  const txt=S.filter(t=>!isN(t)&&!STOP.has(t)&&!SZ[t]);
+  if(L&&txt.length){
+    let vis=L.vs.map(()=>true);
+    for(const t of S){if(SZ[t])vis=applySize(L,vis,t);else if(isN(t)){const m=vis.map((x,i)=>x&&L.vs[i].lw.includes(t));if(!m.some(Boolean))return null;vis=m}}
+    return {top:{g:L,vis},alts:[],raw:5*txt.length+1,key};
+  }
   if(!txt.length&&!(S.length===1&&S[0].length>=4))return null;
+  if(isN(S[0])&&txt.length)return null; // un número al comienzo es la cantidad
+  for(const t of [S[0],S[S.length-1]])if(FILL.has(t))return null;
   const rs=search(S,'',true);
   if(!rs.length)return null;
   rs.sort((a,b)=>b.raw-a.raw||b.score-a.score||a.g.i-b.g.i);
-  const top=rs[0],key=S.filter(t=>!SZ[t]&&!/^\d+$/.test(t)).join(' ');
+  const top=rs[0];
   if(top.raw<2.5*Math.max(1,txt.length))return null;
-  for(const t of [S[0],S[S.length-1]])if(FILL.has(t)&&!top.g.words.includes(t))return null;
-  const L=learn[key];
-  if(L){const r=rs.find(x=>x.g.n===L);if(r)return {top:r,alts:[],raw:top.raw+1,key}}
+  if(txt.length===1&&ALONE.has(txt[0]))return null;
+  // una sola palabra parecida "de oído" no basta: tiene que sonar casi igual
+  if(txt.length===1&&!isN(txt[0])&&vC(top.g,txt[0])<3)return null;
   return {top,alts:rs.filter(r=>r!==top&&r.raw===top.raw).slice(0,3),raw:top.raw,key};
 }
-const toks=text=>split(text).map(t=>NUM[t]||t);
-function parseVoice(text){
-  const T=toks(text),n=T.length,best=Array(n+1).fill(null),memo={};
+const ADD=new Set(['otro','otra','otros','otras','mas','adicional','tambien']);
+function parseT(T){
+  const n=T.length,best=Array(n+1).fill(null);
   best[0]={s:0,it:[]};
   for(let i=0;i<n;i++){
     const b=best[i];if(!b)continue;
     const up=(j,s,it)=>{if(!best[j]||s>best[j].s)best[j]={s,it}};
-    up(i+1,b.s-(FILL.has(T[i])||/^\d+$/.test(T[i])||SZ[T[i]]?0.2:1),b.it);
+    up(i+1,b.s-(FILL.has(T[i])||isN(T[i])||SZ[T[i]]?0.2:1),b.it);
     for(let L=1;L<=Math.min(7,n-i);L++){
-      const S=T.slice(i,i+L),k=S.join(' ');
-      const m=k in memo?memo[k]:(memo[k]=matchSpan(S));
+      const m=matchSpan(T.slice(i,i+L));
       if(!m)continue;
-      const pq=i>0?+T[i-1]:NaN,qty=pq>=1&&pq<=10?pq:1;
-      up(i+L,b.s+m.raw-2,[...b.it,{...m,qty}]);
+      up(i+L,b.s+m.raw-2,[...b.it,{m,a:i,b:i+L}]);
     }
   }
-  return best[n]&&best[n].it.length?best[n]:null;
+  const r=best[n];
+  let prev=0;
+  const it=r.it.map((x,q)=>{
+    const pq=x.a>0?+T[x.a-1]:NaN,qty=x.a-1>=prev&&pq>=1&&pq<=10?pq:1;
+    const add=T.slice(prev,x.a).some(t=>ADD.has(t))||(T[x.b]==='mas'&&(r.it[q+1]?.a!==x.b));
+    prev=x.b;
+    return {top:{g:x.m.top.g,vis:x.m.top.vis.slice()},alts:x.m.alts,key:x.m.key,qty,add,a:x.a,b:x.b};
+  });
+  return {s:r.s,it,T};
 }
-function bestParse(alts){let bp=null,bt='';for(const t of alts){const p=parseVoice(t);if(p&&(!bp||p.s>bp.s)){bp=p;bt=t}}return bp?{p:bp,t:bt.trim()}:null}
 const visN=r=>r.vis.filter(Boolean).length;
-const pending=()=>base.filter(it=>it.alts.length||visN(it.top)>1);
+const isPend=it=>it.alts.length||visN(it.top)>1;
+function remember(key,g){if(!key)return;learn[key]=g.n;sv('plu-learn',learn);MS.clear();setUI()}
 // Respuesta corta a una pregunta: "grande", "de 12", "el de maíz", "cheddar"
-function refine(text){
-  const T=toks(text).filter(t=>SZ[t]||!FILL.has(t));
-  if(!T.length||T.length>4)return false;
-  const changed=[];
-  for(const it of pending()){
+function refine(T0,list){
+  const T=T0.filter(t=>SZ[t]||isN(t)||!FILL.has(t)),changed=[];
+  if(!T.length||T.length>4)return changed;
+  for(const it of list.filter(isPend)){
     let best=null;
     for(const c of [it.top,...it.alts]){
       let vis=c.vis.slice(),sc=0,ok=true;
       for(const t of T){
         if(SZ[t]){const nv=applySize(c.g,vis,t);if(nv.join()!==vis.join()){vis=nv;sc+=4}continue}
-        if(/^\d+$/.test(t)){const m=vis.map((x,i)=>x&&c.g.vs[i].lw.includes(t));if(m.some(Boolean)){vis=m;sc+=5;continue}ok=false;break}
+        if(isN(t)){const m=vis.map((x,i)=>x&&c.g.vs[i].lw.includes(t));if(m.some(Boolean)){vis=m;sc+=5;continue}ok=false;break}
         const m=vis.map((x,i)=>x&&c.g.vs[i].lw.some(w=>w.startsWith(t)||ph(w)===ph(t)));
         if(t.length>=3&&m.some(Boolean)&&!m.every((x,i)=>x===vis[i])){vis=m;sc+=5;continue}
-        const s2=vScore(c.g,t);if(s2>=3){sc+=s2;continue}
+        const s2=vC(c.g,t);if(s2>=3&&(it.alts.length||T.length>1)){sc+=s2;continue}
         ok=false;break;
       }
       if(ok&&sc>0&&(!best||sc>best.sc))best={g:c.g,vis,sc};
     }
-    if(best){if(it.alts.length&&it.key){learn[it.key]=best.g.n;sv('plu-learn',learn)}it.top={g:best.g,vis:best.vis,score:0,raw:0};it.alts=[];changed.push(it)}
+    if(best){if(it.alts.length)remember(it.key,best.g);it.top={g:best.g,vis:best.vis};it.alts=[];changed.push(it)}
   }
   return changed;
 }
+// ---- pedido
+const same=(a,b)=>!a.alts.length&&!b.alts.length&&a.top.g===b.top.g&&a.top.vis.join()===b.top.vis.join();
+// "otro/más" suma; repetir el mismo producto solo confirma (manda la última cantidad)
+function merge(list,items){
+  const out=list.map(x=>({...x}));
+  const mine=[];
+  for(const it of items){
+    const m=mine.find(x=>same(x,it));
+    if(m){m.qty+=it.qty;continue}
+    const o=out.find(x=>same(x,it));
+    if(o){o.qty=it.add?o.qty+it.qty:(it.qty>1?it.qty:o.qty);mine.push(o)}
+    else{const c={...it};out.push(c);mine.push(c)}
+  }
+  return out;
+}
+const order=()=>merge(base,seg);
+function vrow(it,k){
+  const rs=[it.top,...it.alts],many=it.alts.length>0;
+  const cs=rs.flatMap(r=>r.g.vs.filter((v,i)=>r.vis[i]).map(v=>({v,l:many?r.g.n+(v.l?' '+v.l:''):v.l})));
+  const name=many?spName(it.top.g.n).split(' ')[0]+': ¿cuál?':it.top.g.n;
+  return `<div class="vr${cs.length>1?' multi':''}"><button class="qty" data-q="${k}" aria-label="Sumar uno">${it.qty}×</button><span class="vn">${esc(name)}</span><button class="rm" data-rm="${k}" aria-label="Quitar del pedido">×</button><div class="vc">${cs.map(({v,l})=>`<button class="pl${v.c.length>6?' long':''}${vDone.has(v.c)?' done':''}" data-c="${v.c}">${l?`<i>${esc(l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div></div>`;
+}
+let vpSig='';
 function renderVP(){
-  const vp=$('vp'),all=[...base,...tent];
-  if(!all.length){vp.hidden=true;vp.innerHTML='';return}
-  vp.hidden=false;
-  const n=base.reduce((a,it)=>a+it.qty,0);
-  vp.innerHTML=`<div class="vh"><span>Pedido${n?' · '+n+(n===1?' producto':' productos'):''}<small>${vText?'Último: «'+esc(vText)+'»':''}</small></span><button id="vrep" aria-label="Repetir en voz alta">Repetir</button><button id="vclr">Nuevo cliente</button></div>`+
-    all.map((it,k)=>{
-      const rm=k<base.length?k:-1;
-      return [it.top,...it.alts].map((r,j)=>row(r,-3,j?0:it.qty,j>0).replace(/<button class="st"[^>]*>.*?<\/button><\/div>$/,rm>=0&&!j?`<button class="st rm" data-rm="${rm}" aria-label="Quitar del pedido">×</button></div>`:'<span></span></div>')).join('');
-    }).join('');
-  vp.querySelectorAll('.pl').forEach(b=>{if(vDone.has(b.dataset.c))b.classList.add('done')});
+  const vp=$('vp'),all=order();
+  const n=all.reduce((a,it)=>a+it.qty,0);
+  const h=!all.length&&!guess?'':`<div class="vh"><span>${n?'Pedido · '+n+(n===1?' producto':' productos'):'No entendí'}<small>${vText?'Oí: «'+esc(vText)+'»':''}</small></span>${n?'<button id="vrep">Repetir</button>':''}<button id="vclr">${n?'Nuevo cliente':'Cerrar'}</button></div>`+
+    (guess?`<div class="gs"><span>¿Qué era «${esc(guess.text)}»? Toca y lo aprende</span>${guess.gs.map(g=>`<button data-g="${g.i}">${esc(g.n)}</button>`).join('')}</div>`:'')+
+    all.map(vrow).reverse().join('');
+  if(h===vpSig)return;
+  vpSig=h;vp.hidden=!h;vp.innerHTML=h;
 }
+// convierte la frase en curso en pedido firme antes de tocarla a mano
+function solid(){base=order();seg=[];if(S)S.done=S.F.slice()}
+function newCustomer(){base=[];seg=[];guess=null;vDone=new Set();vText='';lastSay='';spoken=new Set();MS.clear();renderVP()}
+
 // ---- dictado en voz alta
-let ttsOn=ld('plu-tts',true),speaking=false,muteUntil=0,voice=null;
+let ttsOn=ld('plu-tts',true);
+const cfg=Object.assign({voz:'',vel:1.15,vol:1},ld('plu-cfg',{}));
 const TTS=window.speechSynthesis;
-function pickVoice(){
+let voices=[],talk=0,echo=[];
+function loadVoices(){
   if(!TTS)return;
-  const pref=['es-CO','es-US','es-MX','es-419','es-ES'];
-  const vs=TTS.getVoices().filter(v=>/^es/i.test(v.lang));
-  const sc=v=>(pref.length-Math.max(0,pref.indexOf(v.lang.replace('_','-'))))+( /google/i.test(v.name)?3:0)+(pref.includes(v.lang.replace('_','-'))?2:0);
-  voice=vs.sort((a,b)=>sc(b)-sc(a))[0]||null;
+  const L=['es-CO','es-US','es-MX','es-419','es-ES'],lg=v=>v.lang.replace('_','-');
+  // las voces instaladas en el teléfono arrancan de inmediato; las de internet se demoran
+  const sc=v=>(v.localService?10:0)+(L.includes(lg(v))?6-L.indexOf(lg(v)):0);
+  voices=TTS.getVoices().filter(v=>/^es/i.test(v.lang)).sort((a,b)=>sc(b)-sc(a));
+  $('sv').innerHTML='<option value="">Automática</option>'+voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/^Microsoft |^Google /,''))} (${esc(lg(v))})</option>`).join('');
+  $('sv').value=voices.some(v=>v.voiceURI===cfg.voz)?cfg.voz:'';
 }
-if(TTS){pickVoice();TTS.addEventListener?.('voiceschanged',pickVoice)}
-function say(txt){
+function hush(){if(TTS){try{TTS.cancel()}catch(e){}}talk=0;echo.forEach(x=>{if(x.to==null)x.to=S?S.F.length:0})}
+function say(txt,now){
   if(!ttsOn||!TTS||!txt)return;
+  if(now)hush();
   try{
-    TTS.cancel();
-    const u=new SpeechSynthesisUtterance(txt);
-    u.lang=voice?voice.lang:'es-CO';if(voice)u.voice=voice;
-    u.rate=1.12;u.pitch=1;u.volume=.75;
-    u.onstart=()=>{speaking=true};
-    u.onend=u.onerror=()=>{speaking=false;muteUntil=Date.now()+700};
-    speaking=true;TTS.speak(u);
-  }catch(e){speaking=false}
+    const u=new SpeechSynthesisUtterance(txt),v=voices.find(x=>x.voiceURI===cfg.voz)||voices[0];
+    if(v)u.voice=v;
+    u.lang=v?v.lang:'es-CO';u.rate=+cfg.vel;u.pitch=1;u.volume=+cfg.vol;
+    const ec={t:toks(txt),from:S?S.F.length:0,to:null};
+    ec.dig=ec.t.filter(isN).join('');
+    let ended=false,wd;
+    const end=()=>{if(ended)return;ended=true;clearTimeout(wd);talk=Math.max(0,talk-1);setTimeout(()=>{if(ec.to==null)ec.to=S?S.F.length:0},900)};
+    u.onstart=()=>{ec.from=S?S.F.length:0};
+    u.onend=u.onerror=end;
+    wd=setTimeout(end,4000+txt.length*110+talk*6000);
+    talk++;echo.push(ec);if(echo.length>8)echo.shift();
+    say.keep=u; // evita que el navegador lo descarte a la mitad
+    TTS.speak(u);
+  }catch(e){}
 }
-const spName=n=>n.replace(/\(.*?\)/g,'').replace(/Capuccino/g,'Capuchino').replace(/Mocaccino/g,'Mocachino').replace(/Croissant/g,'Croasán').replace(/Baguette/g,'Baguet').replace(/Baileys/g,'Beilis').replace(/Perroxxo/gi,'Perro').replace(/Poderoxxo/gi,'Poderoso').replace(/OXXO/g,'oxo').trim();
-const spSize=l=>{const m=l.match(/(\d+)\s*oz/i)||l.match(/(\d+)\s*ml/i);return m?'de '+m[1]:'de '+l.toLowerCase()};
-const spCode=c=>c.split('').map(d=>DIG[+d]).join(' ');
+const spName=n=>n.replace(/\(.*?\)/g,'').replace(/ La Locura/g,'').replace(/Capuccino/g,'Capuchino').replace(/Mocaccino/g,'Mocachino').replace(/Croissant/g,'Croasán').replace(/Baguette/g,'Baguet').replace(/Baileys/g,'Beilis').replace(/Perroxxo/gi,'Perro').replace(/Poderoxxo/gi,'Poderoso').replace(/OXXO/g,'').trim();
+const spSize=l=>{const m=l.match(/(\d+)\s*oz/i)||l.match(/(\d+)\s*ml/i);return 'de '+(m?m[1]:l.toLowerCase())};
+// en grupos cortos, como se dicta un teléfono: "cinco uno, uno uno ocho"
+const spCode=c=>{const g=[];let i=0;const f=c.length===5||c.length===4?2:3;while(i<c.length){const n=i?3:f;g.push(c.slice(i,i+n));i+=n}return g.map(x=>x.split('').map(d=>DIG[+d]).join(' ')).join(', ')};
 function speech(items){
   return items.map(it=>{
-    const n=spName(it.top.g.n),q=it.qty>1?it.qty+' ':'';
-    if(it.alts.length)return n.split(' ')[0]+', ¿cuál? '+[it.top,...it.alts].map(a=>spName(a.g.n)).join(', o ')+'?';
+    const n=spName(it.top.g.n),q=it.qty>1?it.qty+' de ':'';
+    if(it.alts.length)return n.split(' ')[0]+', ¿cuál? '+[it.top,...it.alts].map(a=>spName(a.g.n).split(' ').slice(1).join(' ')||spName(a.g.n)).join(', ')+'.';
     const vs=it.top.g.vs.filter((v,i)=>it.top.vis[i]);
     if(vs.length>2)return q+n+', ¿qué tamaño?';
-    return vs.map(v=>`${q}${n}${v.l?' '+spSize(v.l):''}: ${spCode(v.c)}.`).join(' ');
+    if(vs.length===1)return `${q}${n}${it.top.g.vs.length>1&&vs[0].l?' '+spSize(vs[0].l):''}: ${spCode(vs[0].c)}.`;
+    return `${q}${n}. `+vs.map(v=>`${spSize(v.l).replace('de ','De ')}: ${spCode(v.c)}.`).join(' ');
   }).join(' ');
 }
 let actx=null;
-function beep(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
-function newCustomer(){base=[];tent=[];vDone=new Set();vText='';lastSay='';renderVP()}
-function show(items,text,final){
-  if(base.length&&Date.now()-lastAct>90000)newCustomer();
+function beep(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.12*cfg.vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+let spoken=new Set();
+const itSig=it=>it.top.g.i+':'+it.top.vis.join('')+':'+it.alts.length;
+function announce(items){
+  const all=order(),nw=items.filter(it=>!spoken.has(itSig(it))).map(it=>all.find(x=>same(x,it))||it);
+  items.forEach(it=>spoken.add(itSig(it)));
+  if(!nw.length)return;
+  lastSay=speech(nw);
+  try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+  if(ttsOn&&TTS)say(lastSay);else beep();
+}
+
+// ---- de lo que oye Chrome a texto limpio
+const like=(a,b)=>a===b||(!isN(a)&&!isN(b)&&(ph(a)===ph(b)||(a.length>=5&&b.length>=5&&lev(a,b)<=2)));
+const simil=(A,B)=>{const n=Math.min(A.length,B.length);if(!n)return 0;let h=0;for(let i=0;i<n;i++)if(like(A[i],B[i]))h++;return h/n};
+// Chrome en Android repite la frase completa en cada resultado: se reemplaza, no se suma
+function joinRes(out,B){
+  if(!B.length)return out;
+  if(!out.length)return B;
+  if(B.length>=out.length&&simil(out,B)>=(out.length>2?.65:1))return B;
+  if(B.length<=out.length&&simil(B,out.slice(-B.length))===1)return out;
+  return [...out,...B];
+}
+// quita del texto la propia voz de la página si el micrófono la alcanza a oír
+function dropEcho(F){
+  if(!echo.length)return F;
+  const kill=new Set(),ask=order().some(isPend);
+  for(const e of echo){
+    const to=e.to==null?F.length:Math.min(e.to,F.length);
+    let run=[];
+    const flush=()=>{if(run.length>1||(run.length===1&&(!ask||isN(F[run[0]]))))run.forEach(i=>kill.add(i));run=[]};
+    for(let i=e.from;i<to;i++){
+      const t=F[i];
+      if(isN(t)?(t.length>1&&e.dig.includes(t))||e.t.includes(t):e.t.some(x=>like(x,t)))run.push(i);else flush();
+    }
+    flush();
+  }
+  return kill.size?F.map((t,i)=>kill.has(i)?null:t):F;
+}
+let S=null,listening=false,live=false,cT=null,idT=null,wdT=null,fails=0,netWarn=0;
+const newS=()=>({F:[],done:[],alts:[],lock:false,last:0});
+function pending(F){ // parte de la frase que todavía no se ha usado
+  const D=S.done;
+  if(!D.length)return F;
+  if(simil(D,F)<.5&&D.length>1)return F;
+  const last=D[D.length-1];let k=-1;
+  for(const o of [0,1,-1,2,-2]){const i=D.length-1+o;if(i>=0&&i<F.length&&like(F[i],last)){k=i;break}}
+  return F.map((t,i)=>i<=(k<0?D.length-1:k)?null:t);
+}
+const clean=F=>{const a=pending(F),b=dropEcho(F);return a.map((t,i)=>b[i]==null?null:t).filter(t=>t!=null)};
+function pick(){ // elige la versión de lo oído que mejor encaja con el catálogo
+  let bp=null;
+  S.alts.forEach((F,r)=>{const T=clean(F);if(!T.length)return;const p=parseT(T);p.s-=r*.4;p.k=p.it.length?1:0;if(!bp||p.k>bp.k||(p.k===bp.k&&p.s>bp.s))bp=p});
+  return bp;
+}
+const REMOVE=new Set(['quita','quitale','quitar','quitame','quiteme','saca','sacale','elimina','eliminar','borra','borrar']);
+function status(t){$('vtx').textContent=t}
+function closeSeg(){base=order();seg=[];spoken=new Set();S.done=S.F.slice()}
+function commit(close){
+  clearTimeout(cT);
+  if(!S)return;
+  const p=pick();
+  if(!p){if(close)closeSeg();return}
+  const T=p.T,j=T.join(' ');
+  if(S.lock){if(close){S.done=S.F.slice();S.lock=false}return}
+  if(base.length&&!seg.length&&Date.now()-lastAct>90000)newCustomer();
   lastAct=Date.now();
-  if(!final){tent=items;vText=text;renderVP();return}
-  tent=[];
-  const added=[];
-  for(const it of items){
-    const same=base.find(b=>!b.alts.length&&!it.alts.length&&b.top.g===it.top.g&&b.top.vis.join()===it.top.vis.join());
-    if(same){same.qty+=it.qty;added.push({...same,qty:it.qty})}else{base.push(it);added.push(it)}
-  }
-  vText=text;renderVP();
-  try{navigator.vibrate&&navigator.vibrate(50)}catch(e){}
-  window.scrollTo({top:0,behavior:'smooth'});
-  lastSay=speech(added);if(ttsOn)say(lastSay);else beep();
-}
-const REMOVE=new Set(['quita','quitale','quitar','quitame','saca','sacale','elimina','eliminar','cancela','cancelar','borra','borrar','sin']);
-function heard(alts,final=true){
-  const T0=toks(alts[0]),j=T0.join(' ');
-  if(final){
-    if(T0.some(t=>/^(repite|repita|repetir|repiteme)$/.test(t))){say(lastSay);return true}
-    if(/\b(nuevo|siguiente|otro|proximo) cliente\b|\b(borra|borrar|cancela|cancelar|limpia|limpiar) (todo|el pedido|pedido)\b/.test(j)){newCustomer();say('Nuevo cliente');$('vtx').textContent='Nuevo cliente · escuchando…';return true}
-    if(base.length&&REMOVE.has(T0[0])){
-      const r=bestParse([T0.slice(1).join(' ')]);
-      if(r){
-        const gs=new Set(r.p.it.flatMap(it=>[it.top.g,...it.alts.map(a=>a.g)]));
-        const out=base.filter(it=>gs.has(it.top.g)||it.alts.some(a=>gs.has(a.g)));
-        if(out.length){base=base.filter(it=>!out.includes(it));renderVP();say('Quitado: '+out.map(it=>spName(it.top.g.n)).join(', '));$('vtx').textContent='Quitado · escuchando…';return true}
-      }
+  // órdenes
+  if(T.some(t=>/^(repite|repita|repetir|repiteme|repitame)$/.test(t))){say(lastSay,true);S.done=S.F.slice();S.lock=!close;return}
+  if(/\b(nuevo|siguiente|otro|proximo) cliente\b|\b(borra|borrar|limpia|limpiar) (todo|el pedido|pedido)\b/.test(j)){hush();newCustomer();S.done=S.F.slice();S.lock=!close;say('Nuevo cliente');status('Nuevo cliente · escuchando…');return}
+  const ri=T.findIndex(t=>REMOVE.has(t));
+  if(ri>=0){
+    const pre=parseT(T.slice(0,ri)).it,r=parseT(T.slice(ri+1)).it;
+    if(r.length){
+      seg=pre;base=order();seg=[];
+      const gs=new Set(r.flatMap(it=>[it.top.g,...it.alts.map(a=>a.g)]));
+      const out=base.filter(it=>gs.has(it.top.g)||it.alts.some(a=>gs.has(a.g)));
+      base=base.filter(it=>!out.includes(it));
+      S.done=S.F.slice();S.lock=!close;spoken=new Set();vText=j;renderVP();
+      say(out.length?'Quitado: '+out.map(it=>spName(it.top.g.n)).join(', '):'Eso no está en el pedido');
+      status(out.length?'Quitado · escuchando…':'Eso no está en el pedido');
+      return;
     }
-    if(pending().length&&T0.length<=4){
-      let ch=[];for(const a of alts){ch=refine(a);if(ch.length)break}
-      if(ch.length){tent=[];lastAct=Date.now();renderVP();lastSay=speech(ch);if(ttsOn)say(lastSay);else beep();$('vtx').textContent='«'+alts[0]+'»';return true}
-    }
+    if(!close)return;
   }
-  const r=bestParse(alts);
-  if(!r){if(final){if(tent.length){tent=[];renderVP()}$('vtx').textContent='«'+alts[0]+'» · no reconocí productos'}return false}
-  show(r.p.it,r.t,final);
-  $('vtx').textContent=final?'Escuchando… di el siguiente producto':r.t+'…';
-  return true;
+  // respuesta corta a una pregunta de una frase anterior
+  const content=T.filter(t=>SZ[t]||isN(t)||!FILL.has(t));
+  if(!T.some(t=>ADD.has(t))&&base.some(isPend)&&content.length&&content.length<=4){
+    const ch=refine(T,base);
+    if(ch.length){seg=[];S.done=S.F.slice();spoken=new Set();vText=j;guess=null;renderVP();announce(ch);status('Escuchando…');return}
+  }
+  // tamaño dicho aparte, después del producto: "un capuchino… sí… grande"
+  if(p.it.length){const tail=T.slice(p.it[p.it.length-1].b);if(tail.length)refine(tail,p.it)}
+  if(p.it.length){
+    seg=p.it;vText=j;guess=null;
+    const all=seg;renderVP();announce(all);
+    status('Escuchando…');
+    if(scrollY>0)window.scrollTo(0,0);
+  }else if(close){
+    seg=[];suggest(content.filter(t=>!SZ[t]&&!isN(t)),j);renderVP();
+    status(content.length?'«'+j+'» · no es un producto':'Escuchando…');
+  }
+  if(close)closeSeg();
 }
-window.pluVoz=heard;
+// lo que no entendió: propone los más parecidos y aprende con un toque
+function suggest(C,text){
+  guess=null;
+  if(!C.length||C.length>4)return;
+  const a=ph(C.join(''));
+  if(a.length<4)return;
+  const r=groups.map(g=>{const b=ph(g.nwc.join('')),b0=ph(g.w0);return {g,d:Math.min(lev(a,b)/Math.max(a.length,b.length),b0.length>3?lev(a,b0)/Math.max(a.length,b0.length)+.03:1)}}).sort((x,y)=>x.d-y.d).filter(x=>x.d<=.5).slice(0,3);
+  if(r.length)guess={text:C.join(' '),key:C.join(' '),gs:r.map(x=>x.g)};
+}
+function preview(){ // pinta los códigos sin esperar a que termine la frase
+  if(S.lock)return;
+  const p=pick();
+  if(!p)return;
+  status(p.T.join(' ')+'…');
+  if(p.T.some(t=>REMOVE.has(t))||/client|repi/.test(p.T.join(' ')))return;
+  const content=p.T.filter(t=>SZ[t]||isN(t)||!FILL.has(t));
+  if(base.some(isPend)&&content.length<=4)return;
+  if(p.it.length){seg=p.it;vText=p.T.join(' ');guess=null;renderVP()}
+}
+function onRes(results){
+  const now=Date.now();
+  if(S.lock&&now-S.last>1100){S.lock=false}
+  S.last=now;
+  const R=Array.from(results),n=R.length;
+  if(!n)return;
+  let pre=[];
+  for(let i=0;i<n-1;i++)pre=joinRes(pre,toks(R[i][0].transcript));
+  const L=R[n-1];
+  S.alts=Array.from(L,a=>joinRes(pre,toks(a.transcript))).filter(F=>F.length).slice(0,5);
+  if(!S.alts.length)return;
+  S.F=S.alts[0];
+  clearTimeout(cT);clearTimeout(idT);
+  if(L.isFinal&&L[0].confidence>0){commit(true);return}
+  preview();
+  // con ruido Chrome casi nunca "cierra" la frase: basta con que el texto deje de cambiar
+  const cmd=clean(S.F).some(t=>REMOVE.has(t)||t==='cliente');
+  cT=setTimeout(()=>commit(false),cmd?750:L.isFinal?250:480);
+  idT=setTimeout(()=>commit(true),3000);
+}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let sr=null,listening=false,itT=null,netWarn=0;
+let sr=null;
 function micUI(){
-  $('mic').setAttribute('aria-pressed',listening);
-  $('mic').setAttribute('aria-label',listening?'Apagar voz':'Activar voz');
-  $('vbar').hidden=!listening;
+  const b=$('mic');
+  b.setAttribute('aria-pressed',listening);
+  b.setAttribute('aria-label',listening?'Apagar voz':'Activar voz');
+  $('vbar').hidden=!listening;document.body.classList.toggle('oye',listening);if(!listening)$('set').hidden=true;
+  $('vbar').classList.toggle('on',live);
   $('tts').setAttribute('aria-pressed',ttsOn);
   $('tts').textContent=ttsOn?'Dictar: sí':'Dictar: no';
 }
+function watch(){clearTimeout(wdT);wdT=setTimeout(()=>{if(listening&&sr){const r=sr;sr=null;finish();try{r.abort()}catch(e){}startSR()}},20000)}
+function finish(){clearTimeout(cT);clearTimeout(idT);if(S&&S.F.length)commit(true);S=null;echo=echo.filter(e=>e.to==null);echo.forEach(e=>{e.from=0})}
 function startSR(){
   if(!SR||sr||!listening||document.visibilityState!=='visible')return;
-  const r=new SR();sr=r;
+  const r=new SR();sr=r;S=newS();
   r.lang='es-CO';r.continuous=true;r.interimResults=true;r.maxAlternatives=5;
-  r.onresult=e=>{
-    if(speaking||Date.now()<muteUntil)return;
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const res=e.results[i],alts=Array.from(res,a=>a.transcript);
-      if(res.isFinal){clearTimeout(itT);heard(alts,true)}
-      else{$('vtx').textContent=alts[0]+'…';clearTimeout(itT);itT=setTimeout(()=>heard([alts[0]],false),180)}
-    }
-  };
+  r.onstart=()=>{live=true;fails=0;micUI();watch()};
+  r.onspeechstart=()=>{if(sr===r)$('vbar').classList.add('voz')};
+  r.onspeechend=()=>$('vbar').classList.remove('voz');
+  r.onresult=e=>{if(sr!==r)return;watch();onRes(e.results)};
   r.onerror=e=>{
-    if(e.error==='network'&&Date.now()-netWarn>60000){netWarn=Date.now();toast('Sin internet la voz no funciona. El buscador escrito sí.')}
+    if(e.error==='network'){fails++;if(Date.now()-netWarn>60000){netWarn=Date.now();toast('Sin internet la voz no funciona. El buscador escrito sí.')}}
     if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){
       listening=false;sv('plu-mic',false);micUI();
       toast(e.error==='audio-capture'?'No encuentro el micrófono':'Permite el micrófono. Dentro de Claude no funciona: ábrelo desde GitHub.');
     }
   };
-  r.onend=()=>{if(sr===r)sr=null;if(listening)setTimeout(startSR,80)};
-  try{r.start()}catch(e){sr=null}
+  r.onend=()=>{
+    if(sr!==r)return;
+    sr=null;live=false;finish();$('vbar').classList.remove('voz');
+    if(listening){if(fails)setTimeout(startSR,Math.min(5000,300*2**fails));else startSR();if(!sr&&!fails)setTimeout(startSR,150)}
+    micUI();
+  };
+  try{r.start()}catch(e){sr=null;S=null}
 }
-function stopSR(){const r=sr;sr=null;if(r){try{r.abort()}catch(e){}}}
+function stopSR(){clearTimeout(wdT);const r=sr;sr=null;live=false;finish();if(r){try{r.abort()}catch(e){}}}
 $('mic').addEventListener('click',()=>{
   if(!SR)return toast('Este navegador no reconoce voz. Usa Google Chrome.');
-  listening=!listening;sv('plu-mic',listening);micUI();
-  if(listening){if(ttsOn)say('Escuchando');else beep();$('vtx').textContent='Escuchando… di el pedido';startSR()}else{stopSR();TTS&&TTS.cancel()}
+  listening=!listening;sv('plu-mic',listening);
+  if(listening){fails=0;status('Escuchando…');if(ttsOn&&TTS)say('Listo',true);else beep();startSR()}else{stopSR();hush()}
+  micUI();
 });
-$('tts').addEventListener('click',()=>{ttsOn=!ttsOn;sv('plu-tts',ttsOn);micUI();if(ttsOn)say('Dictado activado');else TTS&&TTS.cancel()});
+$('tts').addEventListener('click',()=>{ttsOn=!ttsOn;sv('plu-tts',ttsOn);micUI();if(ttsOn)say('Dictado activado',true);else hush()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')startSR();else stopSR()});
+// ---- ajustes
+function setUI(){
+  $('sr').value=cfg.vel;$('so').value=cfg.vol;
+  const n=Object.keys(learn).length;
+  $('sl').textContent=n?'Olvidar lo aprendido ('+n+')':'Nada aprendido todavía';$('sl').disabled=!n;
+}
+$('gear').addEventListener('click',()=>{const o=$('set');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)});
+const saveCfg=()=>{cfg.voz=$('sv').value;cfg.vel=+$('sr').value;cfg.vol=+$('so').value;sv('plu-cfg',cfg)};
+const demo=()=>{saveCfg();say('Capuchino 12: '+spCode('37806')+'.',true)};
+['sv','sr','so'].forEach(i=>$(i).addEventListener('change',demo));
+$('sp').addEventListener('click',()=>{if(!ttsOn)return toast('Primero pon «Dictar: sí»');demo()});
+$('sl').addEventListener('click',()=>{learn={};sv('plu-learn',learn);MS.clear();setUI();toast('Listo, empieza de cero')});
+if(TTS){loadVoices();if(TTS.addEventListener)TTS.addEventListener('voiceschanged',loadVoices)}
 $('vp').addEventListener('click',e=>{
-  if(e.target.closest('#vclr')){newCustomer();TTS&&TTS.cancel();return}
-  const rmB=e.target.closest('[data-rm]');
-  if(rmB){base.splice(+rmB.dataset.rm,1);renderVP();return}
-  if(e.target.closest('#vrep')){say(lastSay||speech(base));return}
-  const s=e.target.closest('.st');
-  if(s){const g=groups[+s.dataset.g];favs=isFav(g)?favs.filter(c=>!g.vs.some(v=>v.c===c)):[...favs,g.vs[0].c];sv('plu-favs',favs);render();renderVP();return}
+  if(e.target.closest('#vclr')){hush();newCustomer();if(S)S.done=S.F.slice();return}
+  if(e.target.closest('#vrep')){say(speech(order()),true);return}
+  const gb=e.target.closest('[data-g]');
+  if(gb&&guess){const g=groups[+gb.dataset.g];remember(guess.key,g);solid();const it={top:{g,vis:g.vs.map(()=>true)},alts:[],key:guess.key,qty:1,add:false};guess=null;base=merge(base,[it]);spoken=new Set();lastAct=Date.now();renderVP();announce([it]);return}
+  const rm=e.target.closest('[data-rm]'),qb=e.target.closest('[data-q]');
+  if(rm||qb){solid();if(rm)base.splice(+rm.dataset.rm,1);else base[+qb.dataset.q].qty++;renderVP();return}
   const b=e.target.closest('[data-c]');
   if(!b)return;
-  copy(b.dataset.c,b);
-  const g=byCode[b.dataset.c].g;
-  for(const it of [...base,...tent]){
-    if(!it.alts.length)continue;
-    const pick=[it.top,...it.alts].find(r=>r.g===g);
-    if(pick){if(it.key){learn[it.key]=g.n;sv('plu-learn',learn)}it.top=pick;it.alts=[];renderVP();break}
+  const c=b.dataset.c,g=byCode[c].g;
+  copy(c,b);vDone.add(c);solid();
+  for(const it of base){
+    const p=[it.top,...it.alts].find(r=>r.g===g);
+    if(!p)continue;
+    if(it.alts.length)remember(it.key,g);
+    it.top={g,vis:g.vs.map(v=>v.c===c)};it.alts=[];break; // el que tocas es el que queda
   }
+  renderVP();
 });
-micUI();
+setUI();micUI();
 if(SR&&ld('plu-mic',false)){listening=true;micUI();startSR()}
 
 // ===== Códigos propios
@@ -658,7 +881,7 @@ const hasWL='wakeLock' in navigator;
 function wlUI(){
   const b=$('wl');
   b.setAttribute('aria-pressed',!!wl);
-  b.textContent=!hasWL?'Pantalla: no compatible':wl?'Pantalla encendida':want?(wlErr?'Toca para fijar pantalla':'Activando…'):'Pantalla normal';
+  b.textContent=!hasWL?'Pantalla: no compatible':wl?'Pantalla encendida':want?(wlErr?'Fijar pantalla':'Activando…'):'Pantalla normal';
 }
 async function lock(){
   if(!hasWL||!want||wl||document.visibilityState!=='visible'){wlUI();return}
