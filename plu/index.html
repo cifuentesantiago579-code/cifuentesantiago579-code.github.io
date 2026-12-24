@@ -29,6 +29,20 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 .cnt{font-size:13px;opacity:.9;margin-inline-start:auto}
 .wl{flex:none;min-height:32px;padding:0 10px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
 .wl[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--red)}
+.fx{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto 8px;font-size:14px;font-weight:700}
+.fx span{flex:1}
+.fx button{flex:none;min-width:84px;min-height:44px;border:0;border-radius:10px;background:#1a0d0d;color:#fff;font-weight:900;font-size:18px}
+.fx button small{font-size:12px;font-weight:700}
+.fx button[aria-expanded=true]{background:var(--yel);color:#1a0d0d}
+.fxp{max-width:760px;margin:0 auto 8px;background:#fff;color:#1a0d0d;border-radius:14px;padding:12px}
+.fxp[hidden]{display:none}
+.fxp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;margin:0}
+.fxp dt{font-size:14px;font-weight:700}.fxp dd{margin:0;font:700 30px/1.2 'JetBrains Mono',ui-monospace,monospace;overflow-wrap:anywhere}
+.fxp form{display:grid;gap:10px}.fxp label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.fxp input{font:700 18px 'JetBrains Mono',monospace;padding:10px;border:2px solid #f0dcda;border-radius:10px;background:#fff;color:#1a0d0d}
+.fxp p{margin:0;font-size:13px}
+.fxb{display:flex;gap:8px;margin-top:10px}.fxb button{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
+.fxb .s{background:#f6e6e5;color:#1a0d0d}
 .sbox{display:flex;gap:6px;max-width:760px;margin:0 auto;background:#fff;border-radius:14px;padding:4px}
 #q{flex:1;font:700 20px Archivo,sans-serif;padding:10px 10px;border:0;border-radius:10px;background:transparent;color:#1a0d0d;outline:0}
 #q::placeholder{color:#9a8585;font-weight:500}
@@ -53,6 +67,8 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
 </style>
 <header>
   <div class="top"><h1>Buscador PLU</h1><span class="cnt" id="cnt"></span><button id="wl" class="wl" aria-pressed="false">Pantalla</button></div>
+  <div class="fx" id="fx"><span>Eliminar producto</span><button data-fx="L"></button><button data-fx="S"></button></div>
+  <div class="fxp" id="fxp" hidden></div>
   <div class="sbox">
     <input id="q" type="search" inputmode="search" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="cap 12, perro…" aria-label="Buscar producto, tamaño o código">
     <button class="sb" id="clr" aria-label="Borrar">×</button>
@@ -984,6 +1000,35 @@ $('vp').addEventListener('click',e=>{
 });
 setUI();micUI();
 if(SR&&ld('plu-mic',false)){listening=true;micUI();startSR()}
+
+// ===== Códigos para eliminar productos: fijos arriba, sin botón de borrar.
+// Se escriben a mano y viven solo en este celular: nunca van en el código, el dictado, la búsqueda ni el portapapeles.
+const fxd=Object.assign({},ld('plu-fijos',{}));
+let fxo=null,fxT=null;
+function fxUI(){document.querySelectorAll('[data-fx]').forEach(b=>{const k=b.dataset.fx;b.innerHTML=k+(fxd[k]?'':' <small>agregar</small>');b.setAttribute('aria-expanded',fxo===k);b.setAttribute('aria-label',(fxd[k]?'Ver código ':'Agregar código ')+k+' para eliminar productos')})}
+function fxClose(){clearTimeout(fxT);fxo=null;$('fxp').hidden=true;$('fxp').innerHTML='';fxUI()}
+function fxShow(k,edit){
+  clearTimeout(fxT);fxo=k;const v=fxd[k],p=$('fxp');p.hidden=false;
+  if(v&&!edit){
+    p.innerHTML=`<dl><dt>Número</dt><dd>${esc(v.n)}</dd><dt>Clave</dt><dd>${esc(v.c)}</dd></dl><div class="fxb"><button type="button" data-fc>Ocultar</button><button type="button" class="s" data-fe>Cambiar</button></div>`;
+    fxT=setTimeout(fxClose,20000);
+  }else{
+    p.innerHTML=`<form autocomplete="off"><p>Código ${k} para eliminar productos. Se guarda solo en este celular.</p><label>Número<input name="n" required maxlength="20" inputmode="numeric" autocomplete="off"></label><label>Clave<input name="c" required maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label><div class="fxb"><button>Guardar</button><button type="button" class="s" data-fc>Cancelar</button></div></form>`;
+    const f=p.querySelector('form');if(v){f.n.value=v.n;f.c.value=v.c}
+    f.addEventListener('submit',e=>{
+      e.preventDefault();const n=f.n.value.trim(),c=f.c.value.trim();if(!n||!c)return toast('Faltan datos');
+      fxd[k]={n,c};let ok=true;try{localStorage.setItem('plu-fijos',JSON.stringify(fxd))}catch(x){ok=false}
+      try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(x){}
+      toast(ok?'Guardado en este celular':'No se pudo guardar en este celular');fxShow(k);
+    });
+    f.n.focus();
+  }
+  fxUI();
+}
+$('fx').addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;fxo===b.dataset.fx?fxClose():fxShow(b.dataset.fx)});
+$('fxp').addEventListener('click',e=>{if(e.target.closest('[data-fc]'))fxClose();else if(e.target.closest('[data-fe]'))fxShow(fxo,true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'&&fxo&&!$('fxp').querySelector('form'))fxClose()});
+fxUI();
 
 // ===== Códigos propios
 $('ak').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
