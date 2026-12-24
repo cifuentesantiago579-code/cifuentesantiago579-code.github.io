@@ -180,7 +180,7 @@ kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border
     </form>
     <div id="mine"></div>
   </details>
-  <p class="tip">Fuente: hojas PLU Región Bogotá, actualizadas a octubre de 2026. Coco y Baileys estaban anotados a mano.</p>
+  <p class="tip">Fuente: hojas PLU Región Bogotá, actualizadas a octubre de 2026. Coco y Baileys estaban anotados a mano. Dulces y varios: hoja de la tienda; los que dicen «confirmar código» estaban manchados.</p>
 </main>
 
 <style>
@@ -192,7 +192,7 @@ kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border
 
 <script>
 {
-const CATS={A:'Adiciones',P:'Panadería',R:'Comida rápida',L:'Almuerzos',S:'Sándwiches',D:'Repostería',E:'Empanadas y pizzas',C:'Café',B:'Otras bebidas',H:'Shots y adiciones'};
+const CATS={A:'Adiciones',P:'Panadería',R:'Comida rápida',L:'Almuerzos',S:'Sándwiches',D:'Repostería',E:'Empanadas y pizzas',C:'Café',B:'Otras bebidas',H:'Shots y adiciones',U:'Dulces',O:'Varios'};
 const O3=['9 oz · 270 ml','12 oz · 360 ml','16 oz · 480 ml'];
 const s3=(a,b,c)=>[[O3[0],a],[O3[1],b],[O3[2],c]];
 // [nombre, categoría, palabras extra, [[tamaño, código], ...]]
@@ -300,12 +300,41 @@ const G=[
 ['Baileys','H','shot beilis bailis beileys',[['','52128']]],
 ['Adición arequipe artesanal','H','extra',[['20g','51969']]],
 ['Adición salsa frutos rojos','H','extra',[['10g','51846']]],
-['Adición salsa chocolate','H','extra',[['10g','51847']]]
+['Adición salsa chocolate','H','extra',[['10g','51847']]],
+['Cortado Florida Blanca','C','cafe floridablanca',[['8 oz','40451']]],
+['Bocadillo veleño','U','',[['','10177']]],
+['Dulce mini bocadillo','U','',[['','37744']]],
+['Bon Bon Bum surtido','U','bonbonbum bombonbum bombombum bombombun bun bombon chupeta colombina',[['19 g','26661']]],
+['Bon Bon Bum 1 más 1','U','bonbonbum bombonbum bombombum bombombun bun bombon chupeta colombina ligual',[['19 g','26660']]],
+['Pin Pop frutales','U','pinpop bombon chupeta colombina',[['19 g','38145']]],
+['Yogueta frutales','U','bombon chupeta colombina',[['21 g','38144']]],
+['Caramelo Super Coco tirudito','U','supercoco',[['8 g','37825']]],
+['Chiclets Adams','U','chicle chicles',[['confirmar código','10188']]],
+['Menta Chao grageada','U','mentas',[['','41092']]],
+['Menta Chao fresa grageada','U','mentas',[['','1093']]],
+['Frunas cubo original','U','fruna',[['14 g','26664']]],
+['Gomas Trululu sabores en línea','U','gomitas gomita',[['6 g','31299']]],
+['Gomas Trululu sabores aro','U','gomitas gomita aros',[['6 g','31300']]],
+['Burbujas chocolate Jet','U','burbuja chocolatina chocolatinas yet',[['14 unidades, confirmar código','9978']]],
+['Chocobreak unidad','U','choco break chocobrek',[['','2935']]],
+['Nucita crema unidad','U','',[['','2939']]],
+['Lecherita','U','',[['22 g','31313']]],
+['Galleta rellena jalea y arequipe','U','',[['','37743']]],
+['Ojitos','U','',[['42 g','27505']]],
+['Combinado','U','',[['60 g','27506']]],
+['Tume','U','',[['50 g','27507']]],
+['Herpos','U','herpo',[['35 g','27508']]],
+['Baby Johnnys','U','johnny johnnis yonis jonis yoni',[['10 g, confirmar código','1020']]],
+['Bolsa','O','',[['','4773']]],
+['Caja de fósforos','O','cerillos',[['','10113']]],
+['Paraguas dama','O','sombrilla mujer',[['','25594']]],
+['Paraguas hombre','O','sombrilla caballero',[['','25593']]],
+['Vasos consumo x 2','O','desechables',[['','10124']]]
 ];
 
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const split=s=>norm(s).replace(/(\d)([a-z])/g,'$1 $2').split(/[^a-z0-9]+/).filter(Boolean);
-const STOP=new Set(['de','y','con','la','el','del']);
+const STOP=new Set(['de','y','con','la','el','del','en','x']);
 const ML2OZ={'120':'4','210':'7','270':'9','360':'12','480':'16'};
 const lws=l=>{const w=split(l);if(w.includes('oz'))w.push('onza','onzas');if(w.includes('ml'))w.push('mililitros');w.slice().forEach(x=>{if(ML2OZ[x])w.push(ML2OZ[x])});return w};
 const SZ={pequeno:[['4'],'min'],pequena:[['4'],'min'],pequenito:[['4'],'min'],pequenita:[['4'],'min'],chiquito:[['4'],'min'],chiquita:[['4'],'min'],chico:[['4'],'min'],chica:[['4'],'min'],peque:[['4'],'min'],
@@ -503,7 +532,7 @@ $('list').addEventListener('click',e=>{
 // El pedido = base (frases ya cerradas) + seg (frase en curso, se recalcula entera en cada resultado).
 let vDone=new Set(),base=[],seg=[],vText='',lastSay='',lastAct=0,learn=ld('plu-learn',{}),guess=null;
 const NUM={un:'1',una:'1',uno:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9',diez:'10',doce:'12',dieciseis:'16'};
-const FILL=new Set('con y e o mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme regalas quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esta esto pues vecino vecina veci senor senora joven amigo amiga mi hola gracias ahi pa como estas bien buenos buenas dias tardes noches cuanto cuantos vale es eso todo nada si no ya que oiga seria pagar pago tarjeta efectivo bolsa extra ay a ver un una tiene tienen hay al se cual cuales vendes venden costo cuesta mil pesos nequi daviplata factura puntos cedula numero vaso vasito bonito bonita unos unas algun alguna cual cuales favorcito tipo'.split(' '));
+const FILL=new Set('con y e o mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme regalas quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esta esto pues vecino vecina veci senor senora joven amigo amiga mi hola gracias ahi pa como estas bien buenos buenas dias tardes noches cuanto cuantos vale es eso todo nada si no ya que oiga seria pagar pago tarjeta efectivo extra tome toma tuve tomen ay a ver un una tiene tienen hay al se cual cuales vendes venden costo cuesta mil pesos nequi daviplata factura puntos cedula numero vaso vasito bonito bonita unos unas algun alguna cual cuales favorcito tipo'.split(' '));
 const DIG=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
 const isN=t=>/^\d+$/.test(t);
 const toks=text=>split(text.toLowerCase().replace(/(^|\s)tés?(?=\s|$|,|\.)/g,'$1teh')).map(t=>NUM[t]||t);
@@ -517,7 +546,7 @@ function matchSpan(S){
   return MS.get(k);
 }
 // palabras que solas no son un producto
-const ALONE=new Set('frio fria caliente calientes extra salsa artesanal tradicional apertura locura sencillo sencilla propio nuevo caro cara caras caros carta corta cambio agua alas carnes salado dulce te bebida taza negro dedo hot dog palo queso pan pollo carne jamon'.split(' '));
+const ALONE=new Set('frio fria caliente calientes extra salsa artesanal tradicional apertura locura sencillo sencilla propio nuevo caro cara caras caros carta corta cambio agua alas carnes salado dulce te bebida taza negro dedo hot dog palo hombre dama mujer caballero caja chao pin pop baby mini crema cubo original surtido sabores linea aro aros super unidad consumo blanca florida dulces frutales break ligual jalea rellena bon bum bun queso pan pollo carne jamon'.split(' '));
 const spanKey=S=>S.filter(t=>!SZ[t]&&!isN(t)).join(' ');
 const FOOD=new Set('queso pollo carne jamon'.split(' '));
 function matchSpan0(S,solo){
@@ -716,7 +745,7 @@ function say(txt,now){
   }catch(e){}
 }
 const spName=n=>n.replace(/\(.*?\)/g,'').replace(/ La Locura/g,'').replace(/Capuccino/g,'Capuchino').replace(/Mocaccino/g,'Mocachino').replace(/Croissant/g,'Croasán').replace(/Baguette/g,'Baguet').replace(/Baileys/g,'Beilis').replace(/Perroxxo/gi,'Perro').replace(/Poderoxxo/gi,'Poderoso').replace(/OXXO/g,'').trim();
-groups.forEach(g=>g.cw=split(spName(g.n)).filter(w=>!STOP.has(w)&&w!=='artesanal'));
+groups.forEach(g=>g.cw=split(spName(g.n)).filter(w=>!STOP.has(w)&&!isN(w)&&!['artesanal','unidad','super','tirudito','florida','blanca','grageada','cubo','original','frutales'].includes(w)));
 // limpia lo aprendido antes que escondía familias enteras (p. ej. "palitos" → solo el de queso)
 {let ch=0;for(const k of Object.keys(learn)){const w=k.split(' ').filter(t=>!STOP.has(t));if(groups.some(g=>w.every(t=>vC(g,t)>=5))){delete learn[k];ch=1}}if(ch)sv('plu-learn',learn)}
 const spSize=l=>{const m=l.match(/(\d+)\s*oz/i)||l.match(/(\d+)\s*ml/i);return 'de '+(m?m[1]:l.toLowerCase())};
@@ -731,7 +760,7 @@ function speech(items){
     }
     const vs=it.top.g.vs.filter((v,i)=>it.top.vis[i]);
     if(vs.length>2)return q+n+', ¿qué tamaño?';
-    if(vs.length===1)return `${q}${n}${it.top.g.vs.length>1&&vs[0].l?' '+spSize(vs[0].l):''}: ${spCode(vs[0].c)}.`;
+    if(vs.length===1)return `${q}${n}${it.top.g.vs.length>1&&vs[0].l?' '+spSize(vs[0].l):''}: ${spCode(vs[0].c)}.${/confirmar/.test(vs[0].l)?' Código por confirmar.':''}`;
     return `${q}${n}. `+vs.map(v=>`${spSize(v.l).replace('de ','De ')}: ${spCode(v.c)}.`).join(' ');
   }).join(' ');
 }
