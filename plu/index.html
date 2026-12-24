@@ -64,7 +64,7 @@ h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
     <label>Voz<select id="sv"><option value="">Automática</option></select></label>
     <label>Velocidad<input id="sr" type="range" min="0.8" max="1.8" step="0.05"></label>
     <label>Volumen<input id="so" type="range" min="0.2" max="1" step="0.05"></label>
-    <div><button id="sp" type="button">Probar</button><button id="sl" type="button">Olvidar lo aprendido</button></div>
+    <div><button id="sp" type="button">Probar</button><button id="sl" type="button">Olvidar lo aprendido</button><button id="sm" type="button" hidden>Copiar</button></div>
   </div>
   <div class="chips" id="chips"></div>
 </header>
@@ -104,7 +104,14 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 .vr{display:grid;grid-template-columns:auto minmax(0,1fr) auto 40px;align-items:center;gap:6px 8px;padding:7px 0;border-top:1px solid var(--line)}
 .vr .vc{order:2}.vr .rm{order:3}
 .vr.multi{grid-template-columns:auto minmax(0,1fr) 40px}.vr.multi .vc{order:4;grid-column:1/-1}
-.vn{font-weight:700;font-size:17px;line-height:1.2}
+.vr .vn{font-weight:700;font-size:17px;line-height:1.2;border:0;background:none;text-align:start;padding:4px 0;min-height:44px}
+.vn small{display:block;font-size:12px;font-weight:500;color:var(--mut);text-decoration:underline}
+.rel{order:5;grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;align-items:center;padding-bottom:4px;scrollbar-width:none}
+.rel span{flex:none;font-size:13px;color:var(--mut)}
+.rel button{flex:none;min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:99px;background:var(--bg);font-size:14px;font-weight:700}
+#vp .pk b{font:700 16px/1.15 Archivo,sans-serif}
+#ed{border:3px solid var(--red);border-radius:16px;padding:6px 8px;margin:6px 0 12px;background:var(--card)}#ed[hidden]{display:none}
+#edq{width:100%;font:700 18px Archivo,sans-serif;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:8px}
 .vr .qty{border:0;background:var(--red);color:#fff;border-radius:8px;min-width:44px;height:44px;font-size:17px;font-weight:900}
 .vr .rm{width:40px;height:44px;border:0;background:none;font-size:26px;color:var(--mut)}
 .vc{display:flex;flex-wrap:wrap;gap:8px}
@@ -141,6 +148,7 @@ kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border
 </style>
 <main>
   <p class="tip">Toca un código para copiarlo. ★ = favorito. Lo que más copias sube solo. Con el micrófono (beta) di el pedido: «palito de queso con un capuchino grande». «Otro» suma, «quita el tinto» quita y «nuevo cliente» empieza de cero.<span class="desk"> <kbd>Enter</kbd> copia el primero · <kbd>↑</kbd><kbd>↓</kbd> elige · <kbd>Esc</kbd> borra.</span></p>
+  <section id="ed" hidden><div class="vh"><span id="edt"></span><button id="edx">Cerrar</button></div><input id="edq" autocomplete="off" placeholder="Escribe el producto" aria-label="Producto correcto"><div class="gs" id="edl"></div></section>
   <section id="vp" hidden></section>
   <div id="list"></div>
   <details class="add" id="add"><summary>Agregar un código nuevo</summary>
@@ -283,13 +291,17 @@ const STOP=new Set(['de','y','con','la','el','del']);
 const ML2OZ={'120':'4','210':'7','270':'9','360':'12','480':'16'};
 const lws=l=>{const w=split(l);if(w.includes('oz'))w.push('onza','onzas');if(w.includes('ml'))w.push('mililitros');w.slice().forEach(x=>{if(ML2OZ[x])w.push(ML2OZ[x])});return w};
 const SZ={pequeno:[['4'],'min'],pequena:[['4'],'min'],pequenito:[['4'],'min'],pequenita:[['4'],'min'],chiquito:[['4'],'min'],chiquita:[['4'],'min'],chico:[['4'],'min'],chica:[['4'],'min'],peque:[['4'],'min'],
- mediano:[['7','9'],'mid'],mediana:[['7','9'],'mid'],medianos:[['7','9'],'mid'],medianas:[['7','9'],'mid'],pequenos:[['4'],'min'],pequenas:[['4'],'min'],chiquitos:[['4'],'min'],chiquitas:[['4'],'min'],medianito:[['7','9'],'mid'],regular:[['7','9'],'mid'],
+ mediano:[['7','9'],'mid'],mediana:[['7','9'],'mid'],medianos:[['7','9'],'mid'],medianas:[['7','9'],'mid'],pequenos:[['4'],'min'],pequenas:[['4'],'min'],chiquitos:[['4'],'min'],chiquitas:[['4'],'min'],medianito:[['7','9'],'mid'],regular:[['7','9'],'mid'],normal:[['7','9'],'mid'],grandecito:[['12','16'],'max'],
  grande:[['12','16'],'max'],grandes:[['12','16'],'max'],grandote:[['16'],'max'],jumbo:[['16'],'max'],gigante:[['16'],'max'],extragrande:[['16'],'max']};
 const ph=w=>w.replace(/ch|sh/g,'X').replace(/qu/g,'k').replace(/c([ei])/g,'s$1').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'b').replace(/ll/g,'y').replace(/h/g,'').replace(/x/g,'ks').replace(/X/g,'ch').replace(/(.)\1+/g,'$1');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let CUSTOM=[];try{CUSTOM=JSON.parse(localStorage.getItem('plu-custom'))||[]}catch(e){}
 const NBASE=G.length;
 CUSTOM.forEach(c=>G.push([c.n,c.k,'propio nuevo',[[c.l||'',c.c]]]));
+[[/^Palito/,'palo palos dedito deditos dedo'],[/^Croissant/,'medialuna cuernito cachito'],[/^Pastel/,'hojaldre'],[/^Dona/,'rosquilla'],[/^Galleta/,'cookie'],
+ [/^Perroxxo/,'hot dog'],[/^Sándwich/,'sanguche emparedado sangus'],[/^Chocolate$/,'caliente taza bebida'],[/^Café con leche/,'perico'],[/^(Americano|Tinto$)/,'negro'],
+ [/^Granizado/,'frappe'],[/^Panzerotti/,'calzone'],[/^Té /,'teh'],[/^Alitas/,'alita alas'],[/^Aromática/,'infusion'],[/^Aguapanela/,'aguadepanela'],[/^Capuccino/,'capuchinos capu'],[/^Pan de bono/,'pandebonos'],[/^Lasaña/,'lasana']
+].forEach(([re,w])=>G.forEach(g=>{if(re.test(g[0]))g[2]+=' '+w}));
 const groups=G.map(([n,k,kw,vs],i)=>{
   const nw=split(n);
   return {i,n,k,w0:nw[0],sized:vs.some(([l])=>/oz|ml/i.test(l)),nwc:nw.filter(w=>!STOP.has(w)),vs:vs.map(([l,c])=>({l,c,lw:lws(l)})),words:[...new Set([...nw,...split(kw),...split(CATS[k])])],
@@ -333,15 +345,19 @@ function applySize(g,vis,t){
   return vis.map((_,i)=>i===pick);
 }
 // Voz: Chrome entrega palabras completas, así que se comparan completas y por cómo suenan
+// raíz de un diminutivo: tintico→tint, empanadita→empanad, donita→don
+const dim=t=>{const m=t.match(/^(.{3,}?)(?:ec|c)?i[tc][oa]s?$/);return m?ph(m[1]):null};
+function wScore(t,p,st,w,q){
+  if(w===t)return 6;
+  if(q===p||t+'s'===w||w+'s'===t||w+'es'===t||(p.length>3&&(q+'s'===p||q+'es'===p)))return 5;
+  if(st&&q.startsWith(st)&&q.length-st.length<=(st.length>3?2:1))return 5;
+  if(t.length>=5&&/[oa]s?$/.test(t)&&/[oa]$/.test(w)&&t.replace(/[oa]s?$/,'')===w.slice(0,-1))return 4;
+  if(t.length>=4&&w.startsWith(t)&&t.length/w.length>=.6)return 4;
+  return t.length>=4&&near(t,p,w,q)?3:0;
+}
 function vScore(g,t){
-  let b=0;const p=ph(t);
-  for(let i=0;i<g.vw.length;i++){
-    const w=g.vw[i],q=g.pv[i];
-    if(w===t)return 6;
-    if(q===p||t+'s'===w||w+'s'===t||w+'es'===t||(p.length>3&&(q+'s'===p||q+'es'===p)))b=Math.max(b,5);
-    else if(t.length>=4&&w.startsWith(t)&&t.length/w.length>=.6)b=Math.max(b,4);
-    else if(b<3&&t.length>=4&&near(t,p,w,q))b=3;
-  }
+  let b=0;const p=ph(t),st=dim(t);
+  for(let i=0;i<g.vw.length&&b<6;i++)b=Math.max(b,wScore(t,p,st,g.vw[i],g.pv[i]));
   return b;
 }
 function near(t,p,w,q){
@@ -467,10 +483,10 @@ $('list').addEventListener('click',e=>{
 // El pedido = base (frases ya cerradas) + seg (frase en curso, se recalcula entera en cada resultado).
 let vDone=new Set(),base=[],seg=[],vText='',lastSay='',lastAct=0,learn=ld('plu-learn',{}),guess=null;
 const NUM={un:'1',una:'1',uno:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9',diez:'10',doce:'12',dieciseis:'16'};
-const FILL=new Set('con y e o mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme regalas quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esta esto pues vecino vecina veci senor senora joven amigo amiga mi hola gracias ahi pa como estas bien buenos buenas dias tardes noches cuanto cuantos vale es eso todo nada si no ya que oiga seria pagar pago tarjeta efectivo bolsa extra ay a ver un una tiene tienen hay al se cual cuales vendes venden costo cuesta mil pesos nequi daviplata factura puntos cedula numero'.split(' '));
+const FILL=new Set('con y e o mas tambien ademas el la los las lo le de del me nos da dame deme dar regala regalame regaleme regalas quiero quisiera necesito ponme pongame hagame porfa porfavor favor por para llevar aqui otro otra otros otras ok listo eh este esta esto pues vecino vecina veci senor senora joven amigo amiga mi hola gracias ahi pa como estas bien buenos buenas dias tardes noches cuanto cuantos vale es eso todo nada si no ya que oiga seria pagar pago tarjeta efectivo bolsa extra ay a ver un una tiene tienen hay al se cual cuales vendes venden costo cuesta mil pesos nequi daviplata factura puntos cedula numero vaso vasito bonito bonita unos unas algun alguna cual cuales favorcito tipo'.split(' '));
 const DIG=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
 const isN=t=>/^\d+$/.test(t);
-const toks=text=>split(text).map(t=>NUM[t]||t);
+const toks=text=>split(text.toLowerCase().replace(/(^|\s)tés?(?=\s|$|,|\.)/g,'$1teh')).map(t=>NUM[t]||t);
 // --- memoria de puntajes: cada palabra se compara una sola vez con el catálogo
 const SC=new Map();
 function vC(g,t){let a=SC.get(t);if(!a){if(SC.size>3000)SC.clear();a=groups.map(x=>vScore(x,t));SC.set(t,a)}return a[g.i]}
@@ -481,31 +497,59 @@ function matchSpan(S){
   return MS.get(k);
 }
 // palabras que solas no son un producto
-const ALONE=new Set('frio fria caliente calientes extra salsa artesanal tradicional apertura locura sencillo sencilla propio nuevo caro cara caras caros carta corta cambio agua alas carnes salado dulce queso pan pollo carne jamon'.split(' '));
+const ALONE=new Set('frio fria caliente calientes extra salsa artesanal tradicional apertura locura sencillo sencilla propio nuevo caro cara caras caros carta corta cambio agua alas carnes salado dulce te bebida taza negro dedo hot dog palo queso pan pollo carne jamon'.split(' '));
 const spanKey=S=>S.filter(t=>!SZ[t]&&!isN(t)).join(' ');
-function matchSpan0(S){
+const FOOD=new Set('queso pollo carne jamon'.split(' '));
+function matchSpan0(S,solo){
   if(STOP.has(S[0])||STOP.has(S[S.length-1]))return null;
-  const key=spanKey(S),L=learn[key]&&groups.find(g=>g.n===learn[key]);
-  const txt=S.filter(t=>!isN(t)&&!STOP.has(t)&&!SZ[t]);
-  if(L&&txt.length){
-    let vis=L.vs.map(()=>true);
-    for(const t of S){if(SZ[t])vis=applySize(L,vis,t);else if(isN(t)){const m=vis.map((x,i)=>x&&L.vs[i].lw.includes(t));if(!m.some(Boolean))return null;vis=m}}
-    return {top:{g:L,vis},alts:[],raw:5*txt.length+1,key};
-  }
+  const key=spanKey(S),txt=S.filter(t=>!isN(t)&&!STOP.has(t)&&!SZ[t]);
   if(!txt.length&&!(S.length===1&&S[0].length>=4))return null;
   if(isN(S[0])&&txt.length)return null; // un número al comienzo es la cantidad
   for(const t of [S[0],S[S.length-1]])if(FILL.has(t))return null;
+  if(!solo&&txt.length===1&&ALONE.has(txt[0]))return null;
   const rs=search(S,'',true);
+  let best=0;
+  for(const r of rs){r.q=txt.length?Math.min(...txt.map(t=>vC(r.g,t)||5)):6;best=Math.max(best,r.q)}
+  // lo que tú le enseñaste, solo cuando el catálogo no lo reconoce con claridad
+  const L=best<5&&learn[key]&&groups.find(g=>g.n===learn[key]);
+  if(L&&txt.length){
+    let vis=L.vs.map(()=>true);
+    for(const t of S){if(SZ[t])vis=applySize(L,vis,t);else if(isN(t)){const m=vis.map((x,i)=>x&&L.vs[i].lw.includes(t));if(!m.some(Boolean))return null;vis=m}}
+    return {top:{g:L,vis},alts:[],rel:[],raw:5*txt.length+1,key,said:S,best};
+  }
   if(!rs.length)return null;
-  rs.sort((a,b)=>b.raw-a.raw||b.score-a.score||a.g.i-b.g.i);
-  const top=rs[0];
-  if(top.raw<2.5*Math.max(1,txt.length))return null;
-  if(txt.length===1&&ALONE.has(txt[0]))return null;
-  // una sola palabra parecida "de oído" no basta: tiene que sonar casi igual
-  if(txt.length===1&&!isN(txt[0])&&vC(top.g,txt[0])<3)return null;
-  return {top,alts:rs.filter(r=>r!==top&&r.raw===top.raw).slice(0,3),raw:top.raw,key};
+  rs.sort((a,b)=>b.raw-a.raw||a.g.i-b.g.i);
+  const raw=rs[0].raw;
+  if(raw<2.5*Math.max(1,txt.length))return null;
+  if(!txt.length)return {top:rs[0],alts:[],rel:[],raw,key,said:S,best};
+  if(txt.length===1&&(best<3||(best===3&&[...ALONE].some(w=>near(txt[0],ph(txt[0]),w,ph(w))))))return null;
+  let F=rs.filter(r=>r.q>=Math.min(best,4));
+  if(S.some(t=>SZ[t]||isN(t))&&F.some(r=>r.g.sized))F=F.filter(r=>r.g.sized); // "chocolate grande" no es una galleta
+  return {...family(F,txt),raw,key,said:S,best};
+}
+// Dicho a medias ("palitos", "chocolate") muestra toda la familia; dicho completo da el código y deja los parecidos a mano
+function family(F,txt){
+  F.sort((a,b)=>used(b.g)-used(a.g)||a.g.i-b.g.i);
+  if(F.length===1)return {top:F[0],alts:[],rel:[]};
+  const adic=r=>r.g.w0==='adicion';
+  const named=F.filter(r=>{
+    const hit=(t,w)=>wScore(t,ph(t),dim(t),w,ph(w))>=3;
+    // un apodo ("palo", "dedito") vale por la primera palabra del nombre
+    return r.g.cw.every((w,i)=>txt.some(t=>hit(t,w)||(i===0&&vC(r.g,t)>=5&&!r.g.cw.some(x=>hit(t,x)))));
+  });
+  if(named.length){
+    named.sort((a,b)=>adic(a)-adic(b)||b.g.cw.length-a.g.cw.length);
+    const top=named[0],rest=F.filter(r=>r!==top);
+    const alts=top.g.cw.length===1?rest.filter(r=>r.g.w0!==top.g.w0&&!adic(r)):[];
+    return {top,alts,rel:rest.filter(r=>!alts.includes(r))};
+  }
+  const main=F.filter(r=>!adic(r)),list=main.length?main:F;
+  return {top:list[0],alts:list.slice(1),rel:F.filter(r=>!list.includes(r))};
 }
 const ADD=new Set(['otro','otra','otros','otras','mas','adicional','tambien']);
+const cp=r=>({g:r.g,vis:r.vis.slice()});
+let uid=0;
+const mkItem=(m,o)=>({id:++uid,top:cp(m.top),alts:m.alts.map(cp),rel:m.rel.map(cp),key:m.key,said:m.said,best:m.best,...o});
 function parseT(T){
   const n=T.length,best=Array(n+1).fill(null);
   best[0]={s:0,it:[]};
@@ -523,10 +567,14 @@ function parseT(T){
   let prev=0;
   const it=r.it.map((x,q)=>{
     const pq=x.a>0?+T[x.a-1]:NaN,qty=x.a-1>=prev&&pq>=1&&pq<=10?pq:1;
-    const add=T.slice(prev,x.a).some(t=>ADD.has(t))||(T[x.b]==='mas'&&(r.it[q+1]?.a!==x.b));
+    const add=T.slice(prev,x.a).some(t=>ADD.has(t))||(T[x.b]==='mas'&&!SZ[T[x.b+1]]&&(r.it[q+1]?.a!==x.b));
     prev=x.b;
-    return {top:{g:x.m.top.g,vis:x.m.top.vis.slice()},alts:x.m.alts,key:x.m.key,qty,add,a:x.a,b:x.b};
+    return mkItem(x.m,{qty,add,a:x.a,b:x.b});
   });
+  if(!it.length&&n<=5){ // "una de pollo"
+    const c=T.filter(t=>!FILL.has(t)&&!isN(t)),f=c.length<=2&&c.find(t=>FOOD.has(t)),m=f&&matchSpan0([f],true);
+    if(m){const i=T.indexOf(f);it.push(mkItem(m,{qty:1,add:false,a:i,b:i+1}))}
+  }
   return {s:r.s,it,T};
 }
 const visN=r=>r.vis.filter(Boolean).length;
@@ -534,10 +582,21 @@ const isPend=it=>it.alts.length||visN(it.top)>1;
 function remember(key,g){if(!key)return;learn[key]=g.n;sv('plu-learn',learn);MS.clear();setUI()}
 // Respuesta corta a una pregunta: "grande", "de 12", "el de maíz", "cheddar"
 function refine(T0,list){
-  const T=T0.filter(t=>SZ[t]||isN(t)||!FILL.has(t)),changed=[];
+  let T=T0.filter(t=>SZ[t]||isN(t)||!FILL.has(t));const changed=[];
+  const T1=T.filter(t=>t!=='1');if(T1.length&&T1.every(t=>SZ[t]||isN(t)))T=T1; // "uno grande"
   if(!T.length||T.length>4)return changed;
+  const all=T;
   for(const it of list.filter(isPend)){
+    T=all.filter(t=>!(it.said||[]).some(x=>x===t||(!isN(t)&&ph(x)===ph(t))));
+    if(!T.length)continue; // solo repitió lo mismo
     let best=null;
+    // junta la respuesta con lo que ya había dicho: "palitos" + "de chocolate"
+    const c0=matchSpan([...(it.said||[]),...T]),prev=[it.top,...it.alts,...(it.rel||[])];
+    if(c0&&[c0.top,...c0.alts].every(r=>prev.some(x=>x.g===r.g))){
+      const nv=mkItem(c0,{});
+      if(nv.top.g!==it.top.g||nv.alts.length<it.alts.length||visN(nv.top)<visN(it.top)){
+        Object.assign(it,{top:nv.top,alts:nv.alts,rel:nv.rel,said:nv.said});changed.push(it);continue}
+    }
     for(const c of [it.top,...it.alts]){
       let vis=c.vis.slice(),sc=0,ok=true;
       for(const t of T){
@@ -550,12 +609,13 @@ function refine(T0,list){
       }
       if(ok&&sc>0&&(!best||sc>best.sc))best={g:c.g,vis,sc};
     }
-    if(best){if(it.alts.length)remember(it.key,best.g);it.top={g:best.g,vis:best.vis};it.alts=[];changed.push(it)}
+    if(best){it.top={g:best.g,vis:best.vis};it.alts=[];changed.push(it)}
   }
   return changed;
 }
 // ---- pedido
-const same=(a,b)=>!a.alts.length&&!b.alts.length&&a.top.g===b.top.g&&a.top.vis.join()===b.top.vis.join();
+const optSig=it=>[it.top,...it.alts].map(r=>r.g.i+':'+r.vis.map(Number).join('')).sort().join('|');
+const same=(a,b)=>optSig(a)===optSig(b);
 // "otro/más" suma; repetir el mismo producto solo confirma (manda la última cantidad)
 function merge(list,items){
   const out=list.map(x=>({...x}));
@@ -570,18 +630,28 @@ function merge(list,items){
   return out;
 }
 const order=()=>merge(base,seg);
+const PRETTY={teh:'té'};groups.forEach(g=>g.n.toLowerCase().split(/[^a-záéíóúñ]+/).forEach(w=>{if(w&&!PRETTY[norm(w)])PRETTY[norm(w)]=w}));
+const saidTxt=it=>(it.said||[]).filter(t=>!SZ[t]&&!isN(t)).map(t=>PRETTY[t]||t).join(' ');
+const optName=(r,it)=>{const said=(it.said||[]).filter(t=>!STOP.has(t)&&!SZ[t]&&!isN(t));const w=spName(r.g.n).split(' ').filter(x=>{const y=norm(x);return !said.some(t=>wScore(t,ph(t),dim(t),y,ph(y))>=4)});while(w.length&&STOP.has(norm(w[0]))&&norm(w[0])!=='con')w.shift();while(w.length&&STOP.has(norm(w[w.length-1])))w.pop();return w.join(' ')||(r.g.n==='Chocolate'?'bebida':spName(r.g.n))};
 function vrow(it,k){
   const rs=[it.top,...it.alts],many=it.alts.length>0;
-  const cs=rs.flatMap(r=>r.g.vs.filter((v,i)=>r.vis[i]).map(v=>({v,l:many?r.g.n+(v.l?' '+v.l:''):v.l})));
-  const name=many?spName(it.top.g.n).split(' ')[0]+': ¿cuál?':it.top.g.n;
-  return `<div class="vr${cs.length>1?' multi':''}"><button class="qty" data-q="${k}" aria-label="Sumar uno">${it.qty}×</button><span class="vn">${esc(name)}</span><button class="rm" data-rm="${k}" aria-label="Quitar del pedido">×</button><div class="vc">${cs.map(({v,l})=>`<button class="pl${v.c.length>6?' long':''}${vDone.has(v.c)?' done':''}" data-c="${v.c}">${l?`<i>${esc(l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div></div>`;
+  const tot=rs.reduce((a,r)=>a+visN(r),0);
+  const cs=rs.flatMap(r=>{
+    const vs=r.g.vs.filter((v,i)=>r.vis[i]);
+    if(many&&vs.length>1&&tot>6)return [{pick:r.g,n:vs.length}];
+    return vs.map(v=>({v,l:many?r.g.n+(v.l?' '+v.l:''):v.l}));
+  });
+  const q=saidTxt(it);
+  const name=many?(q?q[0].toUpperCase()+q.slice(1):spName(it.top.g.n).split(' ')[0])+': ¿cuál?':it.top.g.n;
+  const rel=(it.rel||[]).slice(0,8);
+  return `<div class="vr${cs.length>1?' multi':''}"><button class="qty" data-q="${k}" aria-label="Sumar uno">${it.qty}×</button><button class="vn" data-ed="${it.id}">${esc(name)}<small>Corregir</small></button><button class="rm" data-rm="${k}" aria-label="Quitar del pedido">×</button><div class="vc">${cs.map(c=>c.pick?`<button class="pl pk" data-sw="${it.id}" data-to="${c.pick.i}"><i>${c.pick.n==='Chocolate'?'Bebida · ':''}${c.n} ${c.pick.sized?'tamaños':'opciones'}</i><b>${esc(c.pick.n)}</b></button>`:`<button class="pl${c.v.c.length>6?' long':''}${vDone.has(c.v.c)?' done':''}" data-c="${c.v.c}">${c.l?`<i>${esc(c.l)}</i>`:''}<b>${c.v.c}</b></button>`).join('')}</div>${rel.length?`<div class="rel"><span>También hay</span>${rel.map(r=>{const vs=r.g.vs.filter((v,i)=>r.vis[i]);return `<button data-sw="${it.id}" data-to="${r.g.i}">${esc(r.g.n)}${vs.length===1?' <b>'+vs[0].c+'</b>':''}</button>`}).join('')}</div>`:''}</div>`;
 }
 let vpSig='';
 function renderVP(){
   const vp=$('vp'),all=order();
   const n=all.reduce((a,it)=>a+it.qty,0);
   const h=!all.length&&!guess?'':`<div class="vh"><span>${n?'Pedido · '+n+(n===1?' producto':' productos'):'No entendí'}<small>${vText?'Oí: «'+esc(vText)+'»':''}</small></span>${n?'<button id="vrep">Repetir</button>':''}<button id="vclr">${n?'Nuevo cliente':'Cerrar'}</button></div>`+
-    (guess?`<div class="gs"><span>¿Qué era «${esc(guess.text)}»? Toca y lo aprende</span>${guess.gs.map(g=>`<button data-g="${g.i}">${esc(g.n)}</button>`).join('')}</div>`:'')+
+    (guess?`<div class="gs"><span>¿Qué era «${esc(guess.text)}»? Toca y lo aprende</span>${guess.gs.map(g=>`<button data-g="${g.i}">${esc(g.n)}</button>`).join('')}<button data-other>Otro…</button></div>`:'')+
     all.map(vrow).reverse().join('');
   if(h===vpSig)return;
   vpSig=h;vp.hidden=!h;vp.innerHTML=h;
@@ -604,7 +674,8 @@ function loadVoices(){
   $('sv').innerHTML='<option value="">Automática</option>'+voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/^Microsoft |^Google /,''))} (${esc(lg(v))})</option>`).join('');
   $('sv').value=voices.some(v=>v.voiceURI===cfg.voz)?cfg.voz:'';
 }
-function hush(){if(TTS){try{TTS.cancel()}catch(e){}}talk=0;echo.forEach(x=>{if(x.to==null)x.to=S?S.F.length:0})}
+let asking=false;
+function hush(){asking=false;if(TTS){try{TTS.cancel()}catch(e){}}talk=0;echo.forEach(x=>{if(x.to==null)x.to=S?S.F.length:0})}
 function say(txt,now){
   if(!ttsOn||!TTS||!txt)return;
   if(now)hush();
@@ -615,7 +686,7 @@ function say(txt,now){
     const ec={t:toks(txt),from:S?S.F.length:0,to:null};
     ec.dig=ec.t.filter(isN).join('');
     let ended=false,wd;
-    const end=()=>{if(ended)return;ended=true;clearTimeout(wd);talk=Math.max(0,talk-1);setTimeout(()=>{if(ec.to==null)ec.to=S?S.F.length:0},900)};
+    const end=()=>{if(ended)return;ended=true;clearTimeout(wd);talk=Math.max(0,talk-1);if(!talk)asking=false;setTimeout(()=>{if(ec.to==null)ec.to=S?S.F.length:0},900)};
     u.onstart=()=>{ec.from=S?S.F.length:0};
     u.onend=u.onerror=end;
     wd=setTimeout(end,4000+txt.length*110+talk*6000);
@@ -625,13 +696,19 @@ function say(txt,now){
   }catch(e){}
 }
 const spName=n=>n.replace(/\(.*?\)/g,'').replace(/ La Locura/g,'').replace(/Capuccino/g,'Capuchino').replace(/Mocaccino/g,'Mocachino').replace(/Croissant/g,'Croasán').replace(/Baguette/g,'Baguet').replace(/Baileys/g,'Beilis').replace(/Perroxxo/gi,'Perro').replace(/Poderoxxo/gi,'Poderoso').replace(/OXXO/g,'').trim();
+groups.forEach(g=>g.cw=split(spName(g.n)).filter(w=>!STOP.has(w)&&w!=='artesanal'));
+// limpia lo aprendido antes que escondía familias enteras (p. ej. "palitos" → solo el de queso)
+{let ch=0;for(const k of Object.keys(learn)){const w=k.split(' ').filter(t=>!STOP.has(t));if(groups.some(g=>w.every(t=>vC(g,t)>=5))){delete learn[k];ch=1}}if(ch)sv('plu-learn',learn)}
 const spSize=l=>{const m=l.match(/(\d+)\s*oz/i)||l.match(/(\d+)\s*ml/i);return 'de '+(m?m[1]:l.toLowerCase())};
 // en grupos cortos, como se dicta un teléfono: "cinco uno, uno uno ocho"
 const spCode=c=>{const g=[];let i=0;const f=c.length===5||c.length===4?2:3;while(i<c.length){const n=i?3:f;g.push(c.slice(i,i+n));i+=n}return g.map(x=>x.split('').map(d=>DIG[+d]).join(' ')).join(', ')};
 function speech(items){
   return items.map(it=>{
     const n=spName(it.top.g.n),q=it.qty>1?it.qty+' de ':'';
-    if(it.alts.length)return n.split(' ')[0]+', ¿cuál? '+[it.top,...it.alts].map(a=>spName(a.g.n).split(' ').slice(1).join(' ')||spName(a.g.n)).join(', ')+'.';
+    if(it.alts.length){
+      const o=[it.top,...it.alts],w=saidTxt(it)||n.split(' ')[0];
+      return w+', ¿cuál?'+(o.length<=4?' '+o.map(a=>optName(a,it)).join(', ')+'.':'');
+    }
     const vs=it.top.g.vs.filter((v,i)=>it.top.vis[i]);
     if(vs.length>2)return q+n+', ¿qué tamaño?';
     if(vs.length===1)return `${q}${n}${it.top.g.vs.length>1&&vs[0].l?' '+spSize(vs[0].l):''}: ${spCode(vs[0].c)}.`;
@@ -646,9 +723,10 @@ function announce(items){
   const all=order(),nw=items.filter(it=>!spoken.has(itSig(it))).map(it=>all.find(x=>same(x,it))||it);
   items.forEach(it=>spoken.add(itSig(it)));
   if(!nw.length)return;
+  if(asking)hush();
   lastSay=speech(nw);
   try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
-  if(ttsOn&&TTS)say(lastSay);else beep();
+  if(ttsOn&&TTS){say(lastSay);asking=nw.some(isPend)}else beep();
 }
 
 // ---- de lo que oye Chrome a texto limpio
@@ -668,8 +746,10 @@ function dropEcho(F){
   const kill=new Set(),ask=order().some(isPend);
   for(const e of echo){
     const to=e.to==null?F.length:Math.min(e.to,F.length);
+    if(F.slice(e.from).some(t=>REMOVE.has(t)||t==='cliente'||/^repi/.test(t)))continue; // es una orden
     let run=[];
-    const flush=()=>{if(run.length>1||(run.length===1&&(!ask||isN(F[run[0]]))))run.forEach(i=>kill.add(i));run=[]};
+    // una sola palabra con sentido puede ser la respuesta: "de maíz"
+    const flush=()=>{const c=run.filter(i=>!FILL.has(F[i])&&!SZ[F[i]]);if(run.length&&(c.length>1||!ask||c.some(i=>isN(F[i]))))run.forEach(i=>kill.add(i));run=[]};
     for(let i=e.from;i<to;i++){
       const t=F[i];
       if(isN(t)?(t.length>1&&e.dig.includes(t))||e.t.includes(t):e.t.some(x=>like(x,t)))run.push(i);else flush();
@@ -678,6 +758,8 @@ function dropEcho(F){
   }
   return kill.size?F.map((t,i)=>kill.has(i)?null:t):F;
 }
+let miss=ld('plu-miss',[]);
+function logMiss(t,ok){miss.push({t,ok:ok||''});miss=miss.slice(-40);sv('plu-miss',miss);setUI()}
 let S=null,listening=false,live=false,cT=null,idT=null,wdT=null,fails=0,netWarn=0;
 const newS=()=>({F:[],done:[],alts:[],lock:false,last:0});
 function pending(F){ // parte de la frase que todavía no se ha usado
@@ -704,6 +786,7 @@ function commit(close){
   if(!p){if(close)closeSeg();return}
   const T=p.T,j=T.join(' ');
   if(S.lock){if(close){S.done=S.F.slice();S.lock=false}return}
+  if(!close&&!S.wait&&p.it.length&&isPend(p.it[p.it.length-1])&&!base.some(isPend)&&!T.some(t=>REMOVE.has(t)||t==='cliente')){S.wait=true;cT=setTimeout(()=>commit(false),420);return}
   if(base.length&&!seg.length&&Date.now()-lastAct>90000)newCustomer();
   lastAct=Date.now();
   // órdenes
@@ -714,8 +797,12 @@ function commit(close){
     const pre=parseT(T.slice(0,ri)).it,r=parseT(T.slice(ri+1)).it;
     if(r.length){
       seg=pre;base=order();seg=[];
-      const gs=new Set(r.flatMap(it=>[it.top.g,...it.alts.map(a=>a.g)]));
-      const out=base.filter(it=>gs.has(it.top.g)||it.alts.some(a=>gs.has(a.g)));
+      const out=[];
+      for(const it of r){
+        const fam=[it.top,...it.alts,...it.rel].map(a=>a.g),L=base.filter(b=>!out.includes(b)).reverse();
+        const hit=L.find(b=>b.top.g===it.top.g&&(!isPend(it)||!b.alts.length))||L.find(b=>fam.includes(b.top.g)||b.alts.some(a=>fam.includes(a.g)));
+        if(hit)out.push(hit);
+      }
       base=base.filter(it=>!out.includes(it));
       S.done=S.F.slice();S.lock=!close;spoken=new Set();vText=j;renderVP();
       say(out.length?'Quitado: '+out.map(it=>spName(it.top.g.n)).join(', '):'Eso no está en el pedido');
@@ -750,7 +837,7 @@ function suggest(C,text){
   const a=ph(C.join(''));
   if(a.length<4)return;
   const r=groups.map(g=>{const b=ph(g.nwc.join('')),b0=ph(g.w0);return {g,d:Math.min(lev(a,b)/Math.max(a.length,b.length),b0.length>3?lev(a,b0)/Math.max(a.length,b0.length)+.03:1)}}).sort((x,y)=>x.d-y.d).filter(x=>x.d<=.5).slice(0,3);
-  if(r.length)guess={text:C.join(' '),key:C.join(' '),gs:r.map(x=>x.g)};
+  if(r.length){guess={text:C.join(' '),key:C.join(' '),gs:r.map(x=>x.g)};logMiss(text)}
 }
 function preview(){ // pinta los códigos sin esperar a que termine la frase
   if(S.lock)return;
@@ -765,7 +852,7 @@ function preview(){ // pinta los códigos sin esperar a que termine la frase
 function onRes(results){
   const now=Date.now();
   if(S.lock&&now-S.last>1100){S.lock=false}
-  S.last=now;
+  S.last=now;S.wait=false;
   const R=Array.from(results),n=R.length;
   if(!n)return;
   let pre=[];
@@ -832,6 +919,7 @@ function setUI(){
   $('sr').value=cfg.vel;$('so').value=cfg.vol;
   const n=Object.keys(learn).length;
   $('sl').textContent=n?'Olvidar lo aprendido ('+n+')':'Nada aprendido todavía';$('sl').disabled=!n;
+  $('sm').hidden=!miss.length;$('sm').textContent='Copiar lo que no entendió ('+miss.length+')';
 }
 $('gear').addEventListener('click',()=>{const o=$('set');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)});
 const saveCfg=()=>{cfg.voz=$('sv').value;cfg.vel=+$('sr').value;cfg.vol=+$('so').value;sv('plu-cfg',cfg)};
@@ -840,11 +928,39 @@ const demo=()=>{saveCfg();say('Capuchino 12: '+spCode('37806')+'.',true)};
 $('sp').addEventListener('click',()=>{if(!ttsOn)return toast('Primero pon «Dictar: sí»');demo()});
 $('sl').addEventListener('click',()=>{learn={};sv('plu-learn',learn);MS.clear();setUI();toast('Listo, empieza de cero')});
 if(TTS){loadVoices();if(TTS.addEventListener)TTS.addEventListener('voiceschanged',loadVoices)}
+// ---- corregir a mano
+let ed=null;
+function openEd(o){ed=o;$('ed').hidden=false;$('edt').textContent='¿Qué era «'+(o.text||'')+'»?';$('edq').value='';edList();$('edq').focus()}
+function closeEd(){ed=null;$('ed').hidden=true}
+function edList(){const t=split($('edq').value);$('edl').innerHTML=(t.length?search(t,'').slice(0,8).map(r=>r.g):[]).map(g=>`<button data-e="${g.i}">${esc(g.n)}</button>`).join('')}
+$('edq').addEventListener('input',edList);
+$('edx').addEventListener('click',closeEd);
+$('edl').addEventListener('click',e=>{
+  const b=e.target.closest('[data-e]');if(!b||!ed)return;
+  const g=groups[+b.dataset.e],i=base.findIndex(x=>x.id===ed.id),old=base[i];
+  const it={id:++uid,top:{g,vis:g.vs.map(()=>true)},alts:[],rel:[],key:ed.key,said:[],qty:old?old.qty:1,add:false};
+  if(old)base[i]=it;else base.push(it);
+  if(ed.key&&!(ed.best>=5))remember(ed.key,g);
+  logMiss(ed.text,g.n);guess=null;closeEd();spoken=new Set();lastAct=Date.now();renderVP();announce([it]);
+});
+$('sm').addEventListener('click',async()=>{
+  const t='Frases que no entendió:\n'+miss.map(m=>'- «'+m.t+'»'+(m.ok?' era: '+m.ok:'')).join('\n');
+  try{await navigator.clipboard.writeText(t);miss=[];sv('plu-miss',miss);setUI();toast('Copiadas. Pégalas en el chat')}catch(e){toast('No se pudo copiar')}
+});
 $('vp').addEventListener('click',e=>{
+  if(e.target.closest('[data-other]')&&guess){solid();openEd({id:0,key:guess.key,text:guess.text});return}
+  const eb=e.target.closest('[data-ed]');
+  if(eb){solid();const it=base.find(x=>x.id==eb.dataset.ed);if(it)openEd({id:it.id,key:it.key,best:it.best,text:saidTxt(it)||it.top.g.n});return}
+  const sw=e.target.closest('[data-sw]');
+  if(sw){
+    solid();const it=base.find(x=>x.id==sw.dataset.sw);if(!it)return;
+    const all=[it.top,...it.alts,...it.rel],to=all.find(r=>r.g.i==sw.dataset.to);
+    it.rel=all.filter(r=>r!==to);it.top=to;it.alts=[];spoken=new Set();lastAct=Date.now();renderVP();announce([it]);return;
+  }
   if(e.target.closest('#vclr')){hush();newCustomer();if(S)S.done=S.F.slice();return}
   if(e.target.closest('#vrep')){say(speech(order()),true);return}
   const gb=e.target.closest('[data-g]');
-  if(gb&&guess){const g=groups[+gb.dataset.g];remember(guess.key,g);solid();const it={top:{g,vis:g.vs.map(()=>true)},alts:[],key:guess.key,qty:1,add:false};guess=null;base=merge(base,[it]);spoken=new Set();lastAct=Date.now();renderVP();announce([it]);return}
+  if(gb&&guess){const g=groups[+gb.dataset.g];remember(guess.key,g);solid();const it={id:++uid,top:{g,vis:g.vs.map(()=>true)},alts:[],rel:[],said:[],key:guess.key,qty:1,add:false};guess=null;base=merge(base,[it]);spoken=new Set();lastAct=Date.now();renderVP();announce([it]);return}
   const rm=e.target.closest('[data-rm]'),qb=e.target.closest('[data-q]');
   if(rm||qb){solid();if(rm)base.splice(+rm.dataset.rm,1);else base[+qb.dataset.q].qty++;renderVP();return}
   const b=e.target.closest('[data-c]');
@@ -854,8 +970,7 @@ $('vp').addEventListener('click',e=>{
   for(const it of base){
     const p=[it.top,...it.alts].find(r=>r.g===g);
     if(!p)continue;
-    if(it.alts.length)remember(it.key,g);
-    it.top={g,vis:g.vs.map(v=>v.c===c)};it.alts=[];break; // el que tocas es el que queda
+    it.top={g,vis:g.vs.map(v=>v.c===c)};it.alts=[];it.rel=[];break; // el que tocas es el que queda
   }
   renderVP();
 });
