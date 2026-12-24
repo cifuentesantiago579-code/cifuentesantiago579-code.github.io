@@ -87,9 +87,11 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 90px}
 .pl{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;min-width:76px;padding:4px 10px;border:0;border-radius:10px;background:var(--yel);color:#1a0d0d;transition:transform .08s}
 .pl:active{transform:scale(.95)}
 .pl i{font-style:normal;font-size:12px;font-weight:700;opacity:.75;line-height:1.1}
+.pl i strong{font-size:15px;font-weight:900}
 .pl b{font:700 20px 'JetBrains Mono',ui-monospace,monospace;line-height:1.15}
 .pl.long b{font-size:14px}
 .pl.ok{background:#1db954;color:#fff}
+.row.multi .st{grid-column:3;grid-row:1}
 .st{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mut)}
 .st[aria-pressed=true]{color:var(--red)}
 .qty{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:0 6px;font-size:15px}
@@ -156,7 +158,7 @@ kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border
     <form id="addf">
       <label>Nombre<input id="an" required maxlength="60" placeholder="Ej: Empanada hawaiana"></label>
       <label>Código PLU<input id="ac" required inputmode="numeric" pattern="[0-9]{3,14}" maxlength="14" placeholder="Ej: 52201"></label>
-      <label>Tamaño (opcional)<input id="al" maxlength="20" placeholder="Ej: 12oz 360"></label>
+      <label>Tamaño (opcional)<input id="al" maxlength="20" placeholder="Ej: 12 oz"></label>
       <label>Categoría<select id="ak"></select></label>
       <button type="submit">Guardar código</button>
     </form>
@@ -175,7 +177,7 @@ kbd{font:700 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border
 <script>
 {
 const CATS={A:'Adiciones',P:'Panadería',R:'Comida rápida',L:'Almuerzos',S:'Sándwiches',D:'Repostería',E:'Empanadas y pizzas',C:'Café',B:'Otras bebidas',H:'Shots y adiciones'};
-const O3=['9oz 270','12oz 360','16oz 480'];
+const O3=['9 oz · 270 ml','12 oz · 360 ml','16 oz · 480 ml'];
 const s3=(a,b,c)=>[[O3[0],a],[O3[1],b],[O3[2],c]];
 // [nombre, categoría, palabras extra, [[tamaño, código], ...]]
 const G=[
@@ -246,8 +248,8 @@ const G=[
 ['Pizza de carnes','E','',[['','52144']]],
 ['Pizza pulled pork','E','cerdo',[['','52145']]],
 ['Pizza criolla pollo','E','',[['','52146']]],
-['Tinto','C','cafe',[['120ml','49900'],['210ml','36306']]],
-['Americano','C','cafe',[['7oz 210','39075'],...s3('37793','37794','41983')]],
+['Tinto','C','cafe',[['4 oz · 120 ml','49900'],['7 oz · 210 ml','36306']]],
+['Americano','C','cafe',[['7 oz · 210 ml','39075'],...s3('37793','37794','41983')]],
 ['Capuccino','C','cappuccino capu cap capuchino',s3('37804','37806','39976')],
 ['Latte','C','late',s3('37810','37812','39980')],
 ['Café con leche','C','',s3('37798','37800','39978')],
@@ -257,27 +259,27 @@ const G=[
 ['Capuccino amaretto','C','cappuccino capu cap capuchino amaret ameretto amareto',s3('50869','41600','51075')],
 ['Capuccino macadamia','C','cappuccino capu cap capuchino macada',s3('47564','47568','47572')],
 ['Mocaccino','C','moca mocha moccacino mokaccino mocachino mokachino',s3('39066','39068','39982')],
-['Café de la montaña','C','montana',[['7oz 210','39074'],['9oz 270','36333'],['12oz 360','36334']]],
-['Café autoridades','C','policia',[['4oz 120','51155'],['7oz 210','37788']]],
-['Tinto domicilios','C','domiciliario',[['120ml','51125'],['210ml','51126']]],
-['Granizado de café','C','frio',[['16oz','51848']]],
-['Chocolate','B','',[['9oz 270','36330'],['12oz 360','51045']]],
-['Aguapanela','B','agua panela',[['210ml','49901'],['270ml','36301']]],
-['Aguapanela de limón','B','agua panela',[['270ml','51626']]],
-['Aguapanela de maracuyá','B','agua panela',[['270ml','51627']]],
-['Té chai','B','te verba yerba',[['9oz 270','36332']]],
-['Té chai frío','B','te',[['12oz 360','41632']]],
-['Té chai caramelo','B','te carm',[['9oz 270','51863']]],
-['Té matcha','B','te macha',[['9oz 270','52006']]],
-['Leche deslactosada','B','deslac',[['7oz 210','49902'],['9oz 270','39079']]],
-['Alpin caliente','B','alpina',[['9oz 270','51870']]],
-['Avena caliente Alpina','B','',[['9oz 270','52004']]],
-['Aromática frutas deshidratadas limonaria','B','',[['270ml','51422']]],
-['Aromática anís frutas tropicales','B','deshidratadas',[['270ml','42006']]],
-['Aromática canela frutos rojos','B','deshidratadas',[['270ml','42005']]],
-['Aromática frutos rojos','B','',[['270ml','51849']]],
-['Aromática miel limón','B','',[['270ml','51850']]],
-['Granizado de Milo','B','frio',[['16oz','51610']]],
+['Café de la montaña','C','montana',[['7 oz · 210 ml','39074'],['9 oz · 270 ml','36333'],['12 oz · 360 ml','36334']]],
+['Café autoridades','C','policia',[['4 oz · 120 ml','51155'],['7 oz · 210 ml','37788']]],
+['Tinto domicilios','C','domiciliario',[['4 oz · 120 ml','51125'],['7 oz · 210 ml','51126']]],
+['Granizado de café','C','frio',[['16 oz','51848']]],
+['Chocolate','B','',[['9 oz · 270 ml','36330'],['12 oz · 360 ml','51045']]],
+['Aguapanela','B','agua panela',[['7 oz · 210 ml','49901'],['9 oz · 270 ml','36301']]],
+['Aguapanela de limón','B','agua panela',[['9 oz · 270 ml','51626']]],
+['Aguapanela de maracuyá','B','agua panela',[['9 oz · 270 ml','51627']]],
+['Té chai','B','te verba yerba',[['9 oz · 270 ml','36332']]],
+['Té chai frío','B','te',[['12 oz · 360 ml','41632']]],
+['Té chai caramelo','B','te carm',[['9 oz · 270 ml','51863']]],
+['Té matcha','B','te macha',[['9 oz · 270 ml','52006']]],
+['Leche deslactosada','B','deslac',[['7 oz · 210 ml','49902'],['9 oz · 270 ml','39079']]],
+['Alpin caliente','B','alpina',[['9 oz · 270 ml','51870']]],
+['Avena caliente Alpina','B','',[['9 oz · 270 ml','52004']]],
+['Aromática frutas deshidratadas limonaria','B','',[['9 oz · 270 ml','51422']]],
+['Aromática anís frutas tropicales','B','deshidratadas',[['9 oz · 270 ml','42006']]],
+['Aromática canela frutos rojos','B','deshidratadas',[['9 oz · 270 ml','42005']]],
+['Aromática frutos rojos','B','',[['9 oz · 270 ml','51849']]],
+['Aromática miel limón','B','',[['9 oz · 270 ml','51850']]],
+['Granizado de Milo','B','frio',[['16 oz','51610']]],
 ['Shot','H','',[['Amaretto','51407'],['Caramelo','51403'],['Macadamia','51401'],['Vainilla','51402'],['Coco','52127']]],
 ['Baileys','H','shot beilis bailis beileys',[['','52128']]],
 ['Adición arequipe artesanal','H','extra',[['20g','51969']]],
@@ -308,6 +310,8 @@ const groups=G.map(([n,k,kw,vs],i)=>{
     ini1:nw.map(w=>w[0]).join(''),ini2:nw.filter(w=>!STOP.has(w)).map(w=>w[0]).join('')};
 });
 groups.forEach((g,i)=>{g.vw=[...new Set([...split(g.n),...split(G[i][2])])].filter(w=>!STOP.has(w));g.pv=g.vw.map(ph)});
+// "7 oz · 210 ml": las onzas se ven primero y más grandes
+const lab=l=>esc(l).replace(/^(\d+ oz)/,'<strong>$1</strong>');
 const byCode={};groups.forEach(g=>g.vs.forEach(v=>byCode[v.c]={g,v}));
 
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
@@ -416,7 +420,7 @@ function row(r,idx,qty,alt){
   const {g,vis}=r,vs=g.vs.filter((v,i)=>vis[i]);
   const multi=vs.length>1||(vs.length===1&&vs[0].l&&g.vs.length>1);
   const f=isFav(g);
-  return `<div class="row${multi?' multi':''}${idx===sel?' sel':''}" data-i="${idx}"><span class="nm">${qty>1?`<span class="qty">${qty}×</span> `:''}${esc(g.n)}<small>${alt?'¿O este? · ':''}${g.i>=NBASE?'Agregado por ti · ':''}${CATS[g.k]}${!multi&&vs[0].l?' · '+esc(vs[0].l):''}</small></span><div class="vs">${vs.map(v=>`<button class="pl${v.c.length>6?' long':''}" data-c="${v.c}">${multi&&v.l?`<i>${esc(v.l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div><button class="st" data-g="${g.i}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
+  return `<div class="row${multi?' multi':''}${idx===sel?' sel':''}" data-i="${idx}"><span class="nm">${qty>1?`<span class="qty">${qty}×</span> `:''}${esc(g.n)}<small>${alt?'¿O este? · ':''}${g.i>=NBASE?'Agregado por ti · ':''}${CATS[g.k]}${!multi&&vs[0].l?' · '+esc(vs[0].l):''}</small></span><div class="vs">${vs.map(v=>`<button class="pl${v.c.length>6?' long':''}" data-c="${v.c}">${multi&&v.l?`<i>${lab(v.l)}</i>`:''}<b>${v.c}</b></button>`).join('')}</div><button class="st" data-g="${g.i}" aria-pressed="${f}" aria-label="Favorito">${f?'★':'☆'}</button></div>`;
 }
 const all=g=>({g,score:0,vis:g.vs.map(()=>true)});
 function render(){
@@ -644,7 +648,7 @@ function vrow(it,k){
   const q=saidTxt(it);
   const name=many?(q?q[0].toUpperCase()+q.slice(1):spName(it.top.g.n).split(' ')[0])+': ¿cuál?':it.top.g.n;
   const rel=(it.rel||[]).slice(0,8);
-  return `<div class="vr${cs.length>1?' multi':''}"><button class="qty" data-q="${k}" aria-label="Sumar uno">${it.qty}×</button><button class="vn" data-ed="${it.id}">${esc(name)}<small>Corregir</small></button><button class="rm" data-rm="${k}" aria-label="Quitar del pedido">×</button><div class="vc">${cs.map(c=>c.pick?`<button class="pl pk" data-sw="${it.id}" data-to="${c.pick.i}"><i>${c.pick.n==='Chocolate'?'Bebida · ':''}${c.n} ${c.pick.sized?'tamaños':'opciones'}</i><b>${esc(c.pick.n)}</b></button>`:`<button class="pl${c.v.c.length>6?' long':''}${vDone.has(c.v.c)?' done':''}" data-c="${c.v.c}">${c.l?`<i>${esc(c.l)}</i>`:''}<b>${c.v.c}</b></button>`).join('')}</div>${rel.length?`<div class="rel"><span>También hay</span>${rel.map(r=>{const vs=r.g.vs.filter((v,i)=>r.vis[i]);return `<button data-sw="${it.id}" data-to="${r.g.i}">${esc(r.g.n)}${vs.length===1?' <b>'+vs[0].c+'</b>':''}</button>`}).join('')}</div>`:''}</div>`;
+  return `<div class="vr${cs.length>1?' multi':''}"><button class="qty" data-q="${k}" aria-label="Sumar uno">${it.qty}×</button><button class="vn" data-ed="${it.id}">${esc(name)}<small>Corregir</small></button><button class="rm" data-rm="${k}" aria-label="Quitar del pedido">×</button><div class="vc">${cs.map(c=>c.pick?`<button class="pl pk" data-sw="${it.id}" data-to="${c.pick.i}"><i>${c.pick.n==='Chocolate'?'Bebida · ':''}${c.n} ${c.pick.sized?'tamaños':'opciones'}</i><b>${esc(c.pick.n)}</b></button>`:`<button class="pl${c.v.c.length>6?' long':''}${vDone.has(c.v.c)?' done':''}" data-c="${c.v.c}">${c.l?`<i>${lab(c.l)}</i>`:''}<b>${c.v.c}</b></button>`).join('')}</div>${rel.length?`<div class="rel"><span>También hay</span>${rel.map(r=>{const vs=r.g.vs.filter((v,i)=>r.vis[i]);return `<button data-sw="${it.id}" data-to="${r.g.i}">${esc(r.g.n)}${vs.length===1?' <b>'+vs[0].c+'</b>':''}</button>`}).join('')}</div>`:''}</div>`;
 }
 let vpSig='';
 function renderVP(){
@@ -749,10 +753,14 @@ function dropEcho(F){
     if(F.slice(e.from).some(t=>REMOVE.has(t)||t==='cliente'||/^repi/.test(t)))continue; // es una orden
     let run=[];
     // una sola palabra con sentido puede ser la respuesta: "de maíz"
-    const flush=()=>{const c=run.filter(i=>!FILL.has(F[i])&&!SZ[F[i]]);if(run.length&&(c.length>1||!ask||c.some(i=>isN(F[i]))))run.forEach(i=>kill.add(i));run=[]};
+    const flush=()=>{
+      // "otro tinto de 7" o "tinto de cuatro" (tamaño distinto al dictado) es el cliente, no el eco
+      const nx=run.length?F[run[run.length-1]+1]:null;
+      if(run.length&&(ADD.has(F[run[0]-1])||(nx&&(SZ[nx]||(isN(nx)&&nx.length<=2))))){run=[];return}
+      const c=run.filter(i=>!FILL.has(F[i])&&!SZ[F[i]]);if(run.length&&(c.length>1||!ask||c.some(i=>isN(F[i]))))run.forEach(i=>kill.add(i));run=[]};
     for(let i=e.from;i<to;i++){
       const t=F[i];
-      if(isN(t)?(t.length>1&&e.dig.includes(t))||e.t.includes(t):e.t.some(x=>like(x,t)))run.push(i);else flush();
+      if(isN(t)?(t.length>1&&e.dig.includes(t))||e.t.includes(t):e.t.some(x=>x===t||(!isN(x)&&(ph(x)===ph(t)||(t.length>=7&&x.length>=7&&lev(x,t)<=1)))))run.push(i);else flush();
     }
     flush();
   }
